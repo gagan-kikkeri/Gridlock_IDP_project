@@ -32,23 +32,42 @@ export default function ErpHub({
   mobilityProfile = STUDENT_ERP.profile.mobilityProfile,
   onUpdateMobilityProfile,
   isAccessibleMode = false,
-  onToggleAccessibleMode
+  onToggleAccessibleMode,
+  students = null,
+  onUpdateStudentAcademic,
+  onToggleStudentMobility
 }) {
   // Student view states
   const [activeTab, setActiveTab] = useState('attendance');
   const [qrToken, setQrToken] = useState('GL-SEC-98421');
   const [qrRefreshCountdown, setQrRefreshCountdown] = useState(30);
-  const [studentsRoster, setStudentsRoster] = useState(REGISTERED_STUDENTS);
+  const [studentsRoster, setStudentsRoster] = useState(students || REGISTERED_STUDENTS);
   const [customMobilityNotes, setCustomMobilityNotes] = useState(mobilityProfile?.notes || '');
   const [mobilityToast, setMobilityToast] = useState(false);
   const [showHallTicketModal, setShowHallTicketModal] = useState(false);
 
   // Faculty view states
-  const [classRoster, setClassRoster] = useState(FACULTY_CLASS_ROSTER);
+  const [classRoster, setClassRoster] = useState(students || FACULTY_CLASS_ROSTER);
   const [facultySavedToast, setFacultySavedToast] = useState(false);
 
   // HOD condonation state
   const [condonedStudents, setCondonedStudents] = useState({});
+
+  useEffect(() => {
+    if (students && students.length > 0) {
+      setClassRoster(students);
+      setStudentsRoster(students);
+      const condonedMap = {};
+      students.forEach(s => {
+        if (s.isCondoned) condonedMap[s.usn] = true;
+      });
+      setCondonedStudents(condonedMap);
+    }
+  }, [students]);
+
+  useEffect(() => {
+    setCustomMobilityNotes(mobilityProfile?.notes || '');
+  }, [mobilityProfile?.notes]);
 
   // Auto-refresh dynamic token for student
   useEffect(() => {
@@ -73,23 +92,28 @@ export default function ErpHub({
 
   // Toggle student attendance by faculty
   const handleToggleStudentAttendance = (usn) => {
+    const target = classRoster.find(s => s.usn === usn);
+    const nextPresent = target ? !target.presentToday : true;
     setClassRoster(prev => prev.map(s => {
       if (s.usn === usn) {
-        return { ...s, presentToday: !s.presentToday };
+        return { ...s, presentToday: nextPresent };
       }
       return s;
     }));
+    onUpdateStudentAcademic?.(usn, { presentToday: nextPresent });
   };
 
   // Update student CIE marks by faculty
   const handleUpdateCie = (usn, delta) => {
+    const target = classRoster.find(s => s.usn === usn);
+    const nextMarks = target ? Math.max(0, Math.min(50, target.cieMarks + delta)) : 40;
     setClassRoster(prev => prev.map(s => {
       if (s.usn === usn) {
-        const newMarks = Math.max(0, Math.min(50, s.cieMarks + delta));
-        return { ...s, cieMarks: newMarks };
+        return { ...s, cieMarks: nextMarks };
       }
       return s;
     }));
+    onUpdateStudentAcademic?.(usn, { cieMarks: nextMarks });
   };
 
   const handleSaveFacultySession = () => {
@@ -282,7 +306,10 @@ export default function ErpHub({
                   </span>
                 ) : (
                   <button
-                    onClick={() => setCondonedStudents(prev => ({ ...prev, '26UG1BYCS0310-T': true }))}
+                    onClick={() => {
+                      setCondonedStudents(prev => ({ ...prev, '26UG1BYCS0310-T': true }));
+                      onUpdateStudentAcademic?.('26UG1BYCS0310-T', { isCondoned: true });
+                    }}
                     className="rounded-lg bg-blue-600 hover:bg-blue-500 text-white px-3 py-1.5 font-bold text-xs transition"
                   >
                     Grant Medical Condonation Override
@@ -909,7 +936,9 @@ export default function ErpHub({
               <button
                 type="button"
                 onClick={() => {
-                  alert("Medical notes saved to institutional health ledger!");
+                  onUpdateStudentAcademic?.(STUDENT_ERP.profile.usn, { notes: customMobilityNotes });
+                  setMobilityToast(true);
+                  setTimeout(() => setMobilityToast(false), 3000);
                 }}
                 className="flex items-center gap-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-white px-3.5 py-1.5 text-xs font-semibold shadow transition"
               >
@@ -973,15 +1002,16 @@ export default function ErpHub({
                         <button
                           type="button"
                           onClick={() => {
+                            const newImpaired = !st.mobilityProfile?.hasMobilityImpairment;
+                            const nextCondition = newImpaired ? "Temporary Leg Injury / Fracture" : "None";
                             // Toggle student mobility profile
                             setStudentsRoster(prev => prev.map(item => {
                               if (item.usn === st.usn) {
-                                const newImpaired = !item.mobilityProfile?.hasMobilityImpairment;
                                 return {
                                   ...item,
                                   mobilityProfile: {
                                     hasMobilityImpairment: newImpaired,
-                                    conditionType: newImpaired ? "Temporary Leg Injury / Fracture" : "None",
+                                    conditionType: nextCondition,
                                     requiresRampOrLift: newImpaired,
                                     declaredAt: newImpaired ? new Date().toISOString().split('T')[0] : null,
                                     notes: newImpaired ? "Assisted walking declared" : "Full mobility"
@@ -990,6 +1020,7 @@ export default function ErpHub({
                               }
                               return item;
                             }));
+                            onToggleStudentMobility?.(st.usn, nextCondition);
                           }}
                           className="rounded bg-slate-800 hover:bg-slate-700 px-2 py-1 text-[10px] font-semibold text-slate-300 transition"
                         >

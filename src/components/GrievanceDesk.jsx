@@ -14,8 +14,14 @@ import {
   Filter
 } from 'lucide-react';
 
-export default function GrievanceDesk({ currentScannedNodeId, userRole }) {
-  const [tickets, setTickets] = useState(INITIAL_GRIEVANCES);
+export default function GrievanceDesk({
+  currentScannedNodeId,
+  userRole,
+  tickets: propTickets,
+  onCreateTicket
+}) {
+  const [localTickets, setLocalTickets] = useState(INITIAL_GRIEVANCES);
+  const tickets = propTickets ?? localTickets;
   const [showNewModal, setShowNewModal] = useState(false);
   
   // New ticket state
@@ -39,7 +45,7 @@ export default function GrievanceDesk({ currentScannedNodeId, userRole }) {
     if (!title) return;
 
     const newTicket = {
-      id: `GRV-${Math.floor(1050 + Math.random() * 50)}`,
+      id: `GRV-${Math.floor(1050 + Math.random() * 900)}`,
       nodeId: currentNode.id,
       room: currentNode.label,
       floor: currentNode.floor,
@@ -52,7 +58,11 @@ export default function GrievanceDesk({ currentScannedNodeId, userRole }) {
       description
     };
 
-    setTickets([newTicket, ...tickets]);
+    if (onCreateTicket) {
+      onCreateTicket(newTicket);
+    } else {
+      setLocalTickets([newTicket, ...localTickets]);
+    }
     setShowNewModal(false);
     setTitle('');
     setDescription('');

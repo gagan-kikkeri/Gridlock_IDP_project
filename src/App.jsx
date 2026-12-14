@@ -20,12 +20,14 @@ import {
   INITIAL_APPOINTMENTS,
   STUDENT_ERP,
   FACULTY_CLASS_ROSTER,
-  REGISTERED_STUDENTS
+  REGISTERED_STUDENTS,
+  INITIAL_GRIEVANCES
 } from './data/campusData.js';
 import { 
   findShortestPath, 
   findNearestEmergencyExit 
 } from './services/pathfinding.js';
+import { api } from './services/api.js';
 
 import { 
   Compass, 
@@ -80,9 +82,52 @@ export default function App() {
     }
   ]);
 
-  // Shared Faculty & Appointments State
+  // Shared Faculty, Appointments, Grievances & Student Roster State
   const [facultyList, setFacultyList] = useState(FACULTY_ROSTER);
   const [appointments, setAppointments] = useState(INITIAL_APPOINTMENTS);
+  const [grievances, setGrievances] = useState(INITIAL_GRIEVANCES);
+  const [students, setStudents] = useState(() =>
+    FACULTY_CLASS_ROSTER.map(r => ({
+      ...r,
+      mobilityProfile: REGISTERED_STUDENTS.find(s => s.usn === r.usn)?.mobilityProfile || {
+        hasMobilityImpairment: false,
+        conditionType: 'None',
+        requiresRampOrLift: false,
+        declaredAt: null,
+        notes: 'Standard physical mobility (Full agility)'
+      }
+    }))
+  );
+  const [dbConnected, setDbConnected] = useState(false);
+
+  // Load persisted data from MongoDB backend on startup
+  useEffect(() => {
+    let active = true;
+    api.getBootstrap()
+      .then((data) => {
+        if (!active) return;
+        if (data.nodes && Object.keys(data.nodes).length > 0) setNodes(data.nodes);
+        if (data.edges && data.edges.length > 0) setEdges(data.edges);
+        if (data.facultyList && data.facultyList.length > 0) setFacultyList(data.facultyList);
+        if (data.appointments) setAppointments(data.appointments);
+        if (data.cleaningReports) setCleaningReports(data.cleaningReports);
+        if (data.hazardMap) setHazardMap(data.hazardMap);
+        if (data.grievances) setGrievances(data.grievances);
+        if (data.students && data.students.length > 0) {
+          setStudents(data.students);
+          const primaryStudent = data.students.find(s => s.usn === STUDENT_ERP.profile.usn);
+          if (primaryStudent?.mobilityProfile) {
+            setMobilityProfile(primaryStudent.mobilityProfile);
+            setIsAccessibleMode(!!primaryStudent.mobilityProfile.hasMobilityImpairment);
+          }
+        }
+        setDbConnected(true);
+      })
+      .catch((err) => {
+        console.warn('MongoDB API unavailable, using fallback local dataset:', err.message);
+      });
+    return () => { active = false; };
+  }, []);
 
   // Map Telemetry Layers Toggle State
   const [mapLayers, setMapLayers] = useState({
@@ -128,19 +173,66 @@ export default function App() {
   // Handler for declaring/updating student disability or temporary leg injury
   const handleUpdateMobilityProfile = (conditionType, notes = '') => {
     const isImpaired = conditionType !== 'None';
-    setMobilityProfile({
+    const nextProfile = {
       hasMobilityImpairment: isImpaired,
       conditionType,
       requiresRampOrLift: isImpaired,
       declaredAt: isImpaired ? new Date().toISOString().split('T')[0] : null,
       notes: notes || (isImpaired ? `Declared ${conditionType}` : 'Standard mobility')
-    });
+    };
+    setMobilityProfile(nextProfile);
     setIsAccessibleMode(isImpaired);
+    setStudents(prev => prev.map(s => s.usn === STUDENT_ERP.profile.usn ? { ...s, mobilityProfile: nextProfile } : s));
+    api.updateStudentMobility(STUDENT_ERP.profile.usn, conditionType, notes).catch(console.error);
     setNotification(
       isImpaired 
         ? `♿ Accessibility: ${conditionType} declared. Navigation now mandates Elevator 1 & Ramps with zero stairs!` 
         : `🚶 Standard walking mobility restored. Standard stairs & walkways active.`
     );
+  };
+
+  // Handler for updating any student's mobility status in roster
+  const handleToggleStudentMobility = (usn, conditionType) => {
+    const isImpaired = conditionType !== 'None';
+    const nextProfile = {
+      hasMobilityImpairment: isImpaired,
+      conditionType,
+      requiresRampOrLift: isImpaired,
+      declaredAt: isImpaired ? new Date().toISOString().split('T')[0] : null,
+      notes: isImpaired ? 'Assisted walking declared' : 'Full mobility'
+    };
+    setStudents(prev => prev.map(s => s.usn === usn ? { ...s, mobilityProfile: nextProfile } : s));
+    if (usn === STUDENT_ERP.profile.usn) {
+      setMobilityProfile(nextProfile);
+      setIsAccessibleMode(isImpaired);
+    }
+    api.updateStudentMobility(usn, conditionType, nextProfile.notes).catch(console.error);
+  };
+
+  // Handler for updating faculty/HOD academic fields or medical notes
+  const handleUpdateStudentAcademic = (usn, payload) => {
+    setStudents(prev => prev.map(s => {
+      if (s.usn !== usn) return s;
+      const updated = { ...s };
+      if (typeof payload.presentToday === 'boolean') updated.presentToday = payload.presentToday;
+      if (typeof payload.cieMarks === 'number') updated.cieMarks = payload.cieMarks;
+      if (typeof payload.isCondoned === 'boolean') updated.isCondoned = payload.isCondoned;
+      if (payload.notes !== undefined) {
+        updated.mobilityProfile = { ...s.mobilityProfile, notes: payload.notes };
+      }
+      return updated;
+    }));
+    if (usn === STUDENT_ERP.profile.usn && payload.notes !== undefined) {
+      setMobilityProfile(prev => ({ ...prev, notes: payload.notes }));
+    }
+    api.updateStudentAcademic(usn, payload).catch(console.error);
+  };
+
+  // Handler for creating geo-tagged grievance ticket
+  const handleCreateGrievance = (newTicket) => {
+    setGrievances(prev => [newTicket, ...prev]);
+    api.createGrievance(newTicket).catch(console.error);
+    setNotification(`🔧 Ticket ${newTicket.id} saved to MongoDB (${newTicket.room}).`);
   };
 
   // Handler for QR Scan confirmation
@@ -173,11 +265,13 @@ export default function App() {
       ...prev,
       [newNode.id]: newNode
     }));
+    api.addNode(newNode).catch(console.error);
     setNotification(`✅ New Cartesian QR Anchor registered: ${newNode.label} (${newNode.qr})`);
   };
 
   const handleAddNewEdge = (newEdge) => {
     setEdges(prev => [...prev, newEdge]);
+    api.addEdge(newEdge).catch(console.error);
     setNotification(`✅ Map Corridor improvised: ${newEdge.corridor} (${newEdge.distance}m)`);
   };
 
@@ -202,6 +296,7 @@ export default function App() {
       ...prev,
       [newReport.edgeId]: { isBlocked: true, type: newReport.cleaningType }
     }));
+    api.uploadCleaning(newReport).catch(console.error);
     setNotification(`🧹 Cleaning uploaded for ${newReport.locationName}. Route automatically blocked in navigation!`);
   };
 
@@ -222,14 +317,17 @@ export default function App() {
       delete copy[edgeId];
       return copy;
     });
+    api.completeCleaning(reportId).catch(console.error);
     setNotification(`✓ Corridor marked Cleaned & Reopened! Optimal route restored in app.`);
   };
 
   const handleToggleHazard = (edgeId, isBlocked) => {
+    const type = isBlocked ? 'WET_FLOOR' : null;
     setHazardMap(prev => ({
       ...prev,
-      [edgeId]: { isBlocked, type: isBlocked ? 'WET_FLOOR' : null }
+      [edgeId]: { isBlocked, type }
     }));
+    api.toggleHazard(edgeId, isBlocked, type).catch(console.error);
 
     setNotification(
       isBlocked 
@@ -245,6 +343,7 @@ export default function App() {
       status: 'Completed',
       completedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     })));
+    api.clearAllHazards().catch(console.error);
     setNotification('All corridor cleaning zones cleared. All routes reopened in app.');
   };
 
@@ -267,6 +366,7 @@ export default function App() {
       }
       return a;
     }));
+    api.updateAppointmentStatus(appointmentId, 'Accepted').catch(console.error);
     const app = appointments.find(a => a.id === appointmentId);
     setNotification(`✓ Consultation with ${app?.studentName || 'Student'} ACCEPTED. Confirmed for ${app?.slot}.`);
   };
@@ -279,6 +379,7 @@ export default function App() {
       }
       return a;
     }));
+    api.updateAppointmentStatus(appointmentId, 'Rejected').catch(console.error);
     const app = appointments.find(a => a.id === appointmentId);
     setNotification(`✗ Consultation request for ${app?.studentName || 'Student'} DECLINED.`);
   };
@@ -286,6 +387,7 @@ export default function App() {
   // Handler for Student booking an appointment
   const handleBookAppointment = (newApp) => {
     setAppointments(prev => [newApp, ...prev]);
+    api.createAppointment(newApp).catch(console.error);
     setNotification(`Application submitted to ${newApp.facultyName}. Awaiting faculty review.`);
   };
 
@@ -305,6 +407,7 @@ export default function App() {
       }
       return f;
     }));
+    api.updateFacultyStatus(facultyId, newStatus).catch(console.error);
     const fac = facultyList.find(f => f.id === facultyId);
     setNotification(`${fac?.name || 'Faculty'} status updated to: ${newStatus.toUpperCase()}`);
   };
@@ -362,6 +465,12 @@ export default function App() {
             <span className="hidden md:inline text-slate-400 text-xs font-medium">
               BMSIT CSE Apex Complex
             </span>
+            {dbConnected && (
+              <span className="hidden xl:inline-flex items-center gap-1 rounded bg-emerald-500/10 border border-emerald-500/30 px-1.5 py-0.5 text-[10px] font-mono font-bold text-emerald-400">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>
+                MONGODB SYNC
+              </span>
+            )}
           </div>
         </div>
 
@@ -543,6 +652,9 @@ export default function App() {
               onUpdateMobilityProfile={handleUpdateMobilityProfile}
               isAccessibleMode={isAccessibleMode}
               onToggleAccessibleMode={() => setIsAccessibleMode(prev => !prev)}
+              students={students}
+              onUpdateStudentAcademic={handleUpdateStudentAcademic}
+              onToggleStudentMobility={handleToggleStudentMobility}
             />
           )}
 
@@ -563,6 +675,8 @@ export default function App() {
             <GrievanceDesk
               currentScannedNodeId={startNodeId}
               userRole={userRole}
+              tickets={grievances}
+              onCreateTicket={handleCreateGrievance}
             />
           )}
 
@@ -595,7 +709,7 @@ export default function App() {
         userRole={userRole}
         studentErp={STUDENT_ERP}
         facultyRoster={facultyList}
-        facultyClassRoster={FACULTY_CLASS_ROSTER}
+        facultyClassRoster={students}
         appointments={appointments}
         hazardMap={hazardMap}
         nodes={nodes}
