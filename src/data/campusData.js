@@ -500,12 +500,12 @@ export const STUDENT_ERP = {
       notes: "Standard physical mobility (Full agility)"
     }
   },
-  attendance: [
-    { code: "22CS21", subject: "Data Structures & Algorithms", attended: 41, total: 45, percentage: 91.1, cieMarks: 47, faculty: "Prof. Rajesh K" },
-    { code: "22CS22", subject: "Computer Organization & Arch", attended: 29, total: 40, percentage: 72.5, cieMarks: 36, faculty: "Prof. Sunitha R", isShortage: true },
-    { code: "22CS23", subject: "Discrete Mathematical Structures", attended: 36, total: 42, percentage: 85.7, cieMarks: 44, faculty: "Dr. K. V. Sharma" },
-    { code: "22CS24", subject: "Object Oriented Java & C++", attended: 42, total: 44, percentage: 95.4, cieMarks: 49, faculty: "Prof. Meenakshi S" },
-    { code: "22CSL25", subject: "Data Structures Lab & Linux Shell", attended: 22, total: 22, percentage: 100.0, cieMarks: 50, faculty: "Prof. Rajesh K" }
+  courses: [
+    { code: "22CS21", subject: "Data Structures & Algorithms", credits: 4, cieMarks: 47, maxCie: 50, faculty: "Prof. Rajesh K", room: "Lecture Hall 101", nodeId: "N_LH_101" },
+    { code: "22CS22", subject: "Computer Organization & Arch", credits: 4, cieMarks: 36, maxCie: 50, faculty: "Prof. Sunitha R", room: "Lecture Hall 102", nodeId: "N_LH_102" },
+    { code: "22CS23", subject: "Discrete Mathematical Structures", credits: 3, cieMarks: 44, maxCie: 50, faculty: "Dr. K. V. Sharma", room: "Lecture Hall 101", nodeId: "N_LH_101" },
+    { code: "22CS24", subject: "Object Oriented Java & C++", credits: 4, cieMarks: 49, maxCie: 50, faculty: "Prof. Meenakshi S", room: "AI & ML Lab 02", nodeId: "N_AI_LAB" },
+    { code: "22CSL25", subject: "Data Structures Lab & Linux Shell", credits: 2, cieMarks: 50, maxCie: 50, faculty: "Prof. Rajesh K", room: "Systems Lab 01", nodeId: "N_SYS_LAB" }
   ],
   financials: {
     totalFees: 125000,
@@ -596,12 +596,140 @@ export const REGISTERED_STUDENTS = [
 
 // Faculty grading roster
 export const FACULTY_CLASS_ROSTER = [
-  { usn: "26UG1BYCS0588-T", name: "Gagan N Prasad", attendancePct: 91.1, cieMarks: 47, presentToday: true },
-  { usn: "26UG1BYCS0293-T", name: "Manav Redhu", attendancePct: 88.0, cieMarks: 44, presentToday: true },
-  { usn: "26UG1BYCS0043-T", name: "Chimbili Manju Ganesh", attendancePct: 84.5, cieMarks: 42, presentToday: false },
-  { usn: "26UG1BYCS0111-T", name: "Machal Ritesh Govardhan", attendancePct: 89.2, cieMarks: 45, presentToday: true },
-  { usn: "26UG1BYCS0310-T", name: "Rohan Verma", attendancePct: 71.0, cieMarks: 32, presentToday: false, isShortage: true },
-  { usn: "26UG1BYCS0415-T", name: "Sneha Hegde", attendancePct: 95.0, cieMarks: 49, presentToday: true }
+  { usn: "26UG1BYCS0588-T", name: "Gagan N Prasad", cieMarks: 47 },
+  { usn: "26UG1BYCS0293-T", name: "Manav Redhu", cieMarks: 44 },
+  { usn: "26UG1BYCS0043-T", name: "Chimbili Manju Ganesh", cieMarks: 42 },
+  { usn: "26UG1BYCS0111-T", name: "Machal Ritesh Govardhan", cieMarks: 45 },
+  { usn: "26UG1BYCS0310-T", name: "Rohan Verma", cieMarks: 32 },
+  { usn: "26UG1BYCS0415-T", name: "Sneha Hegde", cieMarks: 49 }
+];
+
+// Weekly Academic Timetable with Room-Reallocation Alerts
+export const TIMETABLE_SCHEDULE = [
+  { id: "TT-01", day: "Mon", time: "09:00 - 10:00", code: "22CS21", subject: "Data Structures & Algorithms", faculty: "Prof. Rajesh K", room: "Lecture Hall 101", nodeId: "N_LH_101", reallocationNote: null },
+  { id: "TT-02", day: "Mon", time: "10:15 - 11:15", code: "22CS22", subject: "Computer Organization & Arch", faculty: "Prof. Sunitha R", room: "AI & ML Lab 02 (Lab 204)", nodeId: "N_AI_LAB", reallocationNote: "Shifted to Lab 204" },
+  { id: "TT-03", day: "Mon", time: "11:30 - 01:00", code: "22CSL25", subject: "Cloud & Linux Shell Lab", faculty: "Prof. Rajesh K", room: "Systems Lab 01", nodeId: "N_SYS_LAB", reallocationNote: null },
+  { id: "TT-04", day: "Tue", time: "09:00 - 10:00", code: "22CS23", subject: "Discrete Mathematical Structures", faculty: "Dr. K. V. Sharma", room: "Lecture Hall 101", nodeId: "N_LH_101", reallocationNote: null },
+  { id: "TT-05", day: "Tue", time: "10:15 - 11:15", code: "22CS24", subject: "Object Oriented Java & C++", faculty: "Prof. Meenakshi S", room: "CSE Seminar Auditorium", nodeId: "N_SEMINAR", reallocationNote: "Moved to Seminar Hall" },
+  { id: "TT-06", day: "Wed", time: "09:00 - 11:00", code: "22CS24", subject: "Java & C++ Practical Studio", faculty: "Prof. Meenakshi S", room: "AI & ML Lab 02", nodeId: "N_AI_LAB", reallocationNote: null },
+  { id: "TT-07", day: "Thu", time: "11:30 - 12:30", code: "22CS22", subject: "Computer Organization & Arch", faculty: "Prof. Sunitha R", room: "Lecture Hall 102", nodeId: "N_LH_102", reallocationNote: null },
+  { id: "TT-08", day: "Fri", time: "02:00 - 04:00", code: "22CSL25", subject: "Systems & OS Lab", faculty: "Prof. Rajesh K", room: "Systems Lab 01", nodeId: "N_SYS_LAB", reallocationNote: "Projector Maintenance Cleared" }
+];
+
+// Equipment Asset QR Codes (Scanning opens Geo-Helpdesk pre-targeted to node & asset)
+export const EQUIPMENT_ASSET_QRS = {
+  "PRJ_ACAD_302": {
+    qrCode: "PRJ_ACAD_302",
+    assetName: "Epson Ceiling Projector #302",
+    nodeId: "N_LH_101",
+    room: "Lecture Hall 101",
+    floor: 1,
+    category: "Audio/Visual (Projector/Mic)"
+  },
+  "LAN_SYS_014": {
+    qrCode: "LAN_SYS_014",
+    assetName: "Lab Terminal 14 Gigabit Port",
+    nodeId: "N_SYS_LAB",
+    room: "Systems Lab 01",
+    floor: 0,
+    category: "Networking (LAN/Wi-Fi)"
+  },
+  "HVAC_LH_102": {
+    qrCode: "HVAC_LH_102",
+    assetName: "Daikin Split HVAC Unit #102",
+    nodeId: "N_LH_102",
+    room: "Lecture Hall 102",
+    floor: 1,
+    category: "HVAC / Air Conditioning"
+  }
+};
+
+// Initial Digital Hostel Gate Passes
+export const INITIAL_GATE_PASSES = [
+  {
+    id: "GP-4021",
+    studentUsn: "26UG1BYCS0588-T",
+    studentName: "Gagan N Prasad",
+    hostelBlock: "BMSIT Hostel Block A",
+    roomNo: "A-204",
+    reason: "Weekend Home Visit (Bengaluru South)",
+    departureDateTime: "2026-12-18 17:30",
+    returnDateTime: "2026-12-20 20:00",
+    parentNotified: true,
+    parentStatus: "SMS Alert Sent to Guardian",
+    status: "Approved",
+    reviewedBy: "Warden • Dr. Harish Kumar N"
+  },
+  {
+    id: "GP-4022",
+    studentUsn: "26UG1BYCS0293-T",
+    studentName: "Manav Redhu",
+    hostelBlock: "BMSIT Hostel Block B",
+    roomNo: "B-112",
+    reason: "Orthopedic Follow-up Consultation",
+    departureDateTime: "2026-12-15 14:00",
+    returnDateTime: "2026-12-15 18:30",
+    parentNotified: true,
+    parentStatus: "SMS Alert Sent to Guardian",
+    status: "Pending",
+    reviewedBy: null
+  }
+];
+
+// Initial Library Catalog & OPAC Inventory
+export const LIBRARY_CATALOG = [
+  {
+    id: "LIB-101",
+    isbn: "978-0262046305",
+    title: "Introduction to Algorithms (CLRS 4th Ed.)",
+    author: "Thomas H. Cormen et al.",
+    category: "Algorithms",
+    shelf: "Rack A-04 • First Floor",
+    nodeId: "N_LIBRARY",
+    totalCopies: 6,
+    availableCopies: 4,
+    borrowedByUsns: [],
+    dueDate: null
+  },
+  {
+    id: "LIB-102",
+    isbn: "978-0134093413",
+    title: "Computer Organization and Design (RISC-V)",
+    author: "David A. Patterson & John L. Hennessy",
+    category: "Architecture",
+    shelf: "Rack B-11 • First Floor",
+    nodeId: "N_LIBRARY",
+    totalCopies: 5,
+    availableCopies: 2,
+    borrowedByUsns: [],
+    dueDate: null
+  },
+  {
+    id: "LIB-103",
+    isbn: "978-0132350884",
+    title: "Clean Code: Agile Software Craftsmanship",
+    author: "Robert C. Martin",
+    category: "Software Engineering",
+    shelf: "Rack C-02 • First Floor",
+    nodeId: "N_LIBRARY",
+    totalCopies: 4,
+    availableCopies: 3,
+    borrowedByUsns: [],
+    dueDate: null
+  },
+  {
+    id: "LIB-104",
+    isbn: "978-1492032649",
+    title: "Hands-On Machine Learning with Scikit-Learn & TensorFlow",
+    author: "Aurélien Géron",
+    category: "AI & ML",
+    shelf: "Rack D-08 • First Floor",
+    nodeId: "N_LIBRARY",
+    totalCopies: 3,
+    availableCopies: 1,
+    borrowedByUsns: [],
+    dueDate: null
+  }
 ];
 
 // Initial Geo-tagged Grievances

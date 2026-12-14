@@ -17,6 +17,7 @@ import {
   Maximize2
 } from 'lucide-react';
 import { processCampusAiQuery } from '../services/campusAiBrain.js';
+import { api } from '../services/api.js';
 
 export default function CampusAiCopilot({
   userRole = 'student',
@@ -43,7 +44,7 @@ export default function CampusAiCopilot({
       sender: 'ai',
       timestamp: 'Just now',
       title: "🤖 Gridlock Campus Copilot • AI Intelligence",
-      text: `Hello! I am your **BMSIT CSE Campus AI Assistant**. I have real-time access to your academic records, attendance percentages, faculty presence, and campus navigation.
+      text: `Hello! I am your **BMSIT CSE Campus AI Assistant**. I have real-time access to your academic CIE records, timetable room shifts, faculty presence, hostel gate passes, library catalog, and campus navigation.
 
 How can I help you today? Try asking me anything or tap one of the suggested questions below!`,
       badges: [
@@ -52,10 +53,10 @@ How can I help you today? Try asking me anything or tap one of the suggested que
       ],
       actions: userRole === 'student' ? [
         { label: "📉 Which subject am I lagging in?", type: "ASK", query: "Which subject am I lagging in?" },
-        { label: "⚠️ Check my attendance shortage", type: "ASK", query: "Which subject do I have attendance shortage in?" },
+        { label: "📅 Check timetable & room shifts", type: "ASK", query: "Show my timetable and shifted classes" },
         { label: "♿ I have a leg injury (No stairs)", type: "ASK", query: "I have a leg injury, show me route with no stairs" }
       ] : [
-        { label: "⚠️ Which students have low attendance?", type: "ASK", query: "Which students have attendance shortage?" },
+        { label: "📊 Show CIE performance roster", type: "ASK", query: "Show student CIE performance roster" },
         { label: "📅 Who applied for appointments?", type: "ASK", query: "Who applied for appointments with me?" }
       ]
     }
@@ -74,21 +75,21 @@ How can I help you today? Try asking me anything or tap one of the suggested que
   const promptChips = {
     student: [
       "📉 Which subject am I lagging in?",
-      "⚠️ Which subject has attendance shortage?",
+      "📅 Show my timetable & room shifts",
       "♿ I have a leg injury (No stairs)",
       "🎫 Check Hall Ticket eligibility",
       "📍 Where is HOD Dr. Harish's cabin?",
       "💰 What are my pending college fees?"
     ],
     faculty: [
-      "⚠️ Which students have attendance shortage?",
+      "📊 Show student CIE performance roster",
       "📅 Who applied for appointments with me?",
       "🏫 Where is my next lecture scheduled?",
       "🧹 Check corridor cleaning & hazards",
       "♿ Enable No-Stairs Mode"
     ],
     hod: [
-      "📋 Show department attendance shortage audit",
+      "📋 Show department CIE performance roster",
       "📅 View pending student consultation requests",
       "📊 Check building topology & accessibility score",
       "🚨 Any active corridor cleaning hazards?"
@@ -106,7 +107,7 @@ How can I help you today? Try asking me anything or tap one of the suggested que
 
   const currentChips = promptChips[userRole] || promptChips.student;
 
-  const handleSendMessage = (textToSend) => {
+  const handleSendMessage = async (textToSend) => {
     const query = textToSend || inputMessage;
     if (!query.trim()) return;
 
@@ -121,34 +122,64 @@ How can I help you today? Try asking me anything or tap one of the suggested que
     setMessages(prev => [...prev, userMsg]);
     setInputMessage('');
 
-    // Generate AI response
-    setTimeout(() => {
-      const response = processCampusAiQuery({
-        query,
-        userRole,
-        studentErp,
-        facultyRoster,
-        facultyClassRoster,
-        appointments,
-        hazardMap,
-        nodes,
-        edges,
-        isAccessibleMode,
-        mobilityProfile
+    const localResponse = processCampusAiQuery({
+      query,
+      userRole,
+      studentErp,
+      facultyRoster,
+      facultyClassRoster,
+      appointments,
+      hazardMap,
+      nodes,
+      edges,
+      isAccessibleMode,
+      mobilityProfile
+    });
+
+    try {
+      const geminiRes = await api.askGeminiCopilot(query, userRole, {
+        studentProfile: studentErp?.profile,
+        courses: studentErp?.courses,
+        facultyRoster: facultyRoster?.map(f => ({ name: f.name, cabin: f.cabin, status: f.status })),
+        activeHazards: Object.entries(hazardMap || {}).filter(([, h]) => h.isBlocked),
+        pendingAppointmentsCount: appointments?.filter(a => a.status === 'Pending').length || 0,
+        isAccessibleMode
       });
 
-      const aiMsg = {
-        id: `msg-${Date.now()}-ai`,
-        sender: 'ai',
-        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        title: response.title,
-        text: response.text,
-        badges: response.badges,
-        actions: response.actions
-      };
+      const finalResponse =
+        geminiRes && !geminiRes.fallback && geminiRes.text
+          ? {
+              ...geminiRes,
+              actions: localResponse?.actions || []
+            }
+          : localResponse;
 
-      setMessages(prev => [...prev, aiMsg]);
-    }, 350);
+      setMessages(prev => [
+        ...prev,
+        {
+          id: `msg-${Date.now()}-ai`,
+          sender: 'ai',
+          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          title: finalResponse.title,
+          text: finalResponse.text,
+          badges: finalResponse.badges,
+          actions: finalResponse.actions
+        }
+      ]);
+    } catch {
+      setMessages(prev => [
+        ...prev,
+        {
+          id: `msg-${Date.now()}-ai`,
+          sender: 'ai',
+          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          title: localResponse.title,
+          text: localResponse.text,
+          badges: localResponse.badges,
+          actions: localResponse.actions
+        }
+      ]);
+    }
   };
 
   const handleExecuteAction = (action) => {

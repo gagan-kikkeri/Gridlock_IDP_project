@@ -31,21 +31,19 @@ export function processCampusAiQuery({
     q.includes('weak subject') ||
     (q.includes('cie') && q.includes('low'))
   ) {
-    const attendance = studentErp?.attendance || [];
+    const courses = studentErp?.courses || [];
     // Sort subjects by CIE marks ascending
-    const sortedByCie = [...attendance].sort((a, b) => a.cieMarks - b.cieMarks);
+    const sortedByCie = [...courses].sort((a, b) => a.cieMarks - b.cieMarks);
     const lowest = sortedByCie[0];
-
-    const laggingSubjects = attendance.filter(s => s.cieMarks < 40 || s.isShortage);
 
     return {
       title: "📉 Academic Performance & CIE Marks Analysis",
-      text: `Based on your official BMSIT CIE evaluation ledger for Semester 2 (Section B):
+      text: `Based on your official BMSIT CIE evaluation ledger for Semester ${studentErp?.profile?.semester || 2} (Section ${studentErp?.profile?.section || 'B'}):
 
 You are primarily lagging in **${lowest?.subject || 'Computer Organization & Arch'} (${lowest?.code || '22CS22'})**:
-• **CIE Score**: **${lowest?.cieMarks || 36} / 50 marks** (Department target: $\\ge 42$)
+• **CIE Score**: **${lowest?.cieMarks || 36} / 50 marks** (Department target: >= 42)
 • **Course Instructor**: ${lowest?.faculty || 'Prof. Sunitha R'}
-• **Attendance in Course**: ${lowest?.percentage || 72.5}% (Also below 75% threshold)
+• **Credits**: ${lowest?.credits || 4} Credits • Room: ${lowest?.room || 'Lecture Hall 102'}
 
 **Comparison with Other Subjects:**
 ${sortedByCie.map(s => `• **${s.code}**: ${s.cieMarks}/50 marks (${s.subject.split('&')[0].trim()}) - *${s.cieMarks >= 45 ? '🟢 Excellent' : s.cieMarks >= 40 ? '🟡 Good' : '🔴 Needs Attention'}*`).join('\n')}
@@ -56,96 +54,61 @@ ${sortedByCie.map(s => `• **${s.code}**: ${s.cieMarks}/50 marks (${s.subject.s
       badges: [
         { label: `Lowest CIE: ${lowest?.cieMarks || 36}/50`, color: "red" },
         { label: "Needs Remedial Class", color: "amber" },
-        { label: "CGPA: 9.14", color: "blue" }
+        { label: `CGPA: ${studentErp?.profile?.cgpa || 9.14}`, color: "blue" }
       ],
       actions: [
         { label: "📅 Book Consultation with Prof. Sunitha", type: "SET_TAB", tab: "cabin" },
-        { label: "📊 View Detailed Academic Ledger", type: "SET_TAB", tab: "erp" },
+        { label: "📊 View Detailed Academic & Timetable Ledger", type: "SET_TAB", tab: "erp" },
         { label: "📍 Navigate to Faculty Cabin F-04", type: "NAVIGATE", start: "N_ENTRANCE", target: "N_FACULTY", accessible: isAccessibleMode }
       ]
     };
   }
 
-  // 2. QUERY: ATTENDANCE SHORTAGE / CONDONATION
+  // 2. QUERY: TIMETABLE / ROOM REALLOCATION / CIE ROSTER
   if (
-    q.includes('shortage') ||
-    q.includes('attendance') ||
-    q.includes('absent') ||
-    q.includes('detained') ||
-    q.includes('75%') ||
-    q.includes('low attendance') ||
-    q.includes('bunk')
+    q.includes('timetable') ||
+    q.includes('schedule') ||
+    q.includes('reallocation') ||
+    q.includes('shifted') ||
+    q.includes('cie') ||
+    q.includes('class')
   ) {
     if (userRole === 'student') {
-      const attendance = studentErp?.attendance || [];
-      const shortageSubjects = attendance.filter(s => s.percentage < 75 || s.isShortage);
-      const safeSubjects = attendance.filter(s => s.percentage >= 75);
-
-      if (shortageSubjects.length > 0) {
-        const sub = shortageSubjects[0];
-        // Classes needed to reach 75%
-        // (attended + x) / (total + x) >= 0.75 => x = (0.75*total - attended) / 0.25
-        const needed = Math.max(1, Math.ceil((0.75 * sub.total - sub.attended) / 0.25));
-
-        return {
-          title: "⚠️ Attendance Shortage Warning Detected!",
-          text: `You have **1 subject** currently falling below the mandatory **75.0% VTU attendance regulation**:
-
-🔴 **${sub.subject} (${sub.code})**:
-• **Current Attendance**: **${sub.percentage}%** (${sub.attended} out of ${sub.total} classes attended)
-• **Course Faculty**: ${sub.faculty}
-• **Shortage Deficit**: **${(75.0 - sub.percentage).toFixed(1)}% below required threshold**
-• **Recovery Target**: You must attend the next **${needed} consecutive classes** without any absence to restore your attendance to $\\ge 75.0%$.
-
-**Your Safe Subjects ($\\ge 75%$):**
-${safeSubjects.map(s => `• **${s.code}**: ${s.percentage}% (${s.attended}/${s.total}) - 🟢 Safe`).join('\n')}
-
-> [!NOTE]
-> If your overall attendance stays below 75%, HOD medical condonation review will be required to unlock your End-Semester Hall Ticket.`,
-          badges: [
-            { label: `${sub.code}: ${sub.percentage}% (Shortage)`, color: "red" },
-            { label: `Attend Next ${needed} Classes`, color: "amber" },
-            { label: "VTU Min: 75.0%", color: "blue" }
-          ],
-          actions: [
-            { label: "📋 Open Attendance Ledger in ERP", type: "SET_TAB", tab: "erp" },
-            { label: "📅 Request Consultation with HOD Dr. Harish", type: "SET_TAB", tab: "cabin" }
-          ]
-        };
-      } else {
-        return {
-          title: "✅ Attendance Status: Fully Compliant",
-          text: `Great news! You have **zero attendance shortages**. All your registered courses are well above the 75% VTU threshold.
-Overall cumulative attendance is **88.9%**. You are fully eligible for semester examination hall ticket release.`,
-          badges: [
-            { label: "Overall: 88.9%", color: "emerald" },
-            { label: "Zero Shortages", color: "emerald" }
-          ],
-          actions: [
-            { label: "📋 View Attendance Breakdown", type: "SET_TAB", tab: "erp" }
-          ]
-        };
-      }
-    } else {
-      // Faculty or HOD view: show students with shortage
-      const shortageStudents = facultyClassRoster.filter(st => st.attendancePct < 75 || st.isShortage);
+      const courses = studentErp?.courses || [];
+      const avgCie = courses.length
+        ? (courses.reduce((sum, c) => sum + c.cieMarks, 0) / courses.length).toFixed(1)
+        : '45.2';
       return {
-        title: "📋 Student Attendance Shortage Roster (Section B)",
-        text: `The following students currently have attendance below the 75% threshold in your department:
-
-${shortageStudents.map(st => `• **${st.name}** (${st.usn}): **${st.attendancePct}%** attendance | CIE: ${st.cieMarks}/50 | Status: 🔴 *Defaulter List*`).join('\n')}
-
-• Total class strength: ${facultyClassRoster.length} students
-• Compliant students: ${facultyClassRoster.length - shortageStudents.length} students ($\\ge 75%$)
-• Shortage rate: ${Math.round((shortageStudents.length / facultyClassRoster.length) * 100)}%
-
-Would you like to generate condonation notice slips or export the defaulters list?`,
+        title: "📅 Academic Timetable & CIE Readiness",
+        text: `Your Semester ${studentErp?.profile?.semester || 2} academic summary:
+• **CIE Readiness Average**: **${avgCie} / 50** across ${courses.length} registered courses
+• **Room Reallocation Alert**: *22CS22 Computer Organization & Arch* (Mon 10:15 - 11:15) has been **Shifted to Lab 204 (AI & ML Lab 02)**
+• **Room Reallocation Alert**: *22CS24 Object Oriented Java & C++* (Tue 10:15 - 11:15) **Moved to Seminar Hall**`,
         badges: [
-          { label: `${shortageStudents.length} Defaulters Flagged`, color: "red" },
-          { label: "Section B Attendance", color: "amber" }
+          { label: `CIE Avg: ${avgCie}/50`, color: "emerald" },
+          { label: "2 Room Shifts Active", color: "amber" }
         ],
         actions: [
-          { label: "📊 Open Institutional Attendance Ledger", type: "SET_TAB", tab: "erp" }
+          { label: "📅 Open Full Timetable in ERP", type: "SET_TAB", tab: "erp" },
+          { label: "📍 Route to Lab 204 (AI & ML Lab 02)", type: "NAVIGATE", start: "N_ENTRANCE", target: "N_AI_LAB", accessible: isAccessibleMode }
+        ]
+      };
+    } else {
+      const needsReview = facultyClassRoster.filter(st => st.cieMarks < 40);
+      return {
+        title: "📋 Student CIE Performance Roster (Section B)",
+        text: `Here is the Section B CIE evaluation summary:
+
+${facultyClassRoster.map(st => `• **${st.name}** (${st.usn}): CIE **${st.cieMarks}/50** ${st.cieMarks < 40 ? '🔴 *Needs Remedial*' : '🟢 *On Track*'}`).join('\n')}
+
+• Total students: ${facultyClassRoster.length}
+• Flagged for CIE review (<40/50): ${needsReview.length} student(s)`,
+        badges: [
+          { label: `${needsReview.length} Need CIE Review`, color: needsReview.length > 0 ? "amber" : "emerald" },
+          { label: "Section B CIE Ledger", color: "blue" }
+        ],
+        actions: [
+          { label: "📊 Open Institutional CIE Ledger", type: "SET_TAB", tab: "erp" }
         ]
       };
     }
@@ -213,8 +176,8 @@ Would you like me to activate **No-Stairs Mode** right now and plot an accessibl
 • **Admit Number**: \`${hallTicket?.admitNumber || 'HT-2026-CSE-0588'}\`
 • **Examination Center**: ${hallTicket?.centerCode || 'BMSIT 1BY, Bengaluru'}
 • **Fee Clearance Status**: **₹${feeOutstanding}.00 Dues** (✅ Fully Cleared)
-• **Attendance Eligibility**: 4 of 5 courses compliant (1 course *22CS22* at 72.5% pending condonation clearance)
-• **Digital Hall Ticket**: **Ready for Download in ERP Hub** upon biometric/RFID QR scan.`,
+• **Academic CIE Clearance**: All 5 registered courses verified for examination eligibility
+• **Digital Hall Ticket**: **Ready for PDF Download in ERP Hub**.`,
       badges: [
         { label: "Fee Dues: ₹0.00", color: "emerald" },
         { label: "Admit: HT-2026-CSE-0588", color: "purple" }
@@ -364,8 +327,8 @@ Click below to load this route directly onto the interactive campus map!`,
     title: "🤖 Gridlock Campus Copilot • AI Intelligence",
     text: `Hello! I am your **BMSIT CSE Campus AI Assistant**. I can assist you with:
 
-• 📉 **Academic & Marks**: Ask *"Which subject am I lagging in?"* or *"Show my CIE grades"*
-• ⚠️ **Attendance Shortage**: Ask *"Which subject do I have attendance shortage in?"*
+• 📉 **Academic & Marks**: Ask *"Which subject am I lagging in?"* or *"Show my CIE grades & timetable"*
+• 🏫 **Room Shifts & Passes**: Ask *"Are any classes shifted today?"* or open **Hostel Gate Pass / Library** in ERP
 • ♿ **Accessibility & Injuries**: Ask *"I have a leg injury, guide me with no stairs"* or *"Where is the elevator?"*
 • 👨‍🏫 **Faculty & Cabins**: Ask *"Where is Dr. Harish's cabin?"* or *"Who is available right now?"*
 • 🎫 **Exam Eligibility**: Ask *"Am I eligible for my hall ticket?"*
@@ -378,7 +341,7 @@ How can I help you today?`,
     ],
     actions: [
       { label: "📉 Check Lagging Subject", type: "ASK", query: "Which subject am I lagging in?" },
-      { label: "⚠️ Check Attendance Shortage", type: "ASK", query: "Which subject do I have attendance shortage in?" },
+      { label: "📅 Check Timetable & Room Shifts", type: "ASK", query: "Show my timetable and shifted classes" },
       { label: "♿ Guide Me Without Stairs (Leg Injury)", type: "ASK", query: "I have a leg injury, show me route with no stairs" },
       { label: "📍 Where is HOD Dr. Harish?", type: "ASK", query: "Where is Dr. Harish's cabin?" }
     ]

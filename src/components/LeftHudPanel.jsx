@@ -22,7 +22,8 @@ import {
   Sparkles,
   QrCode,
   Flame,
-  ArrowRight
+  ArrowRight,
+  Compass
 } from 'lucide-react';
 
 export default function LeftHudPanel({
@@ -39,7 +40,8 @@ export default function LeftHudPanel({
   mapLayers = {},
   onToggleMapLayer,
   nodes = SPATIAL_NODES,
-  onOpenScanner
+  onOpenScanner,
+  lastScannedNodeId = null
 }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all'); // 'all', 'labs', 'cabins', 'classrooms', 'amenities', 'emergency'
@@ -436,6 +438,21 @@ export default function LeftHudPanel({
                   </div>
                   <div className="text-sm font-black text-emerald-400 mt-0.5">
                     {Math.floor(activeRoute.estimatedSeconds / 60)}m {activeRoute.estimatedSeconds % 60}s
+                  </div>
+                </div>
+              </div>
+
+              {/* Compass Facing-Direction Indicator (Highlighted after QR Scan / Active Route) */}
+              <div className="p-2 rounded-lg bg-cyan-500/10 border border-cyan-500/30 text-cyan-200 text-[11px] flex items-center gap-2">
+                <Compass className="w-4 h-4 text-cyan-400 shrink-0" />
+                <div className="leading-snug">
+                  <div className="font-bold text-white">
+                    Facing North • Head {activeRoute.initialHeading || 'East'}
+                  </div>
+                  <div className="text-[10px] text-cyan-300/90">
+                    {lastScannedNodeId === startNodeId
+                      ? `QR Anchored: ${activeRoute.firstLegInstruction || 'Proceed along marked corridor.'}`
+                      : activeRoute.firstLegInstruction || 'Follow highlighted cyan corridor.'}
                   </div>
                 </div>
               </div>

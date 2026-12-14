@@ -11,7 +11,19 @@ import CleaningReport from './models/CleaningReport.js';
 import Hazard from './models/Hazard.js';
 import Grievance from './models/Grievance.js';
 import Student from './models/Student.js';
+import User from './models/User.js';
+import HostelGatePass from './models/HostelGatePass.js';
+import LibraryBook from './models/LibraryBook.js';
 import { seedDatabaseIfEmpty } from './seed.js';
+import {
+  hashPassword,
+  verifyPassword,
+  signToken,
+  sanitizeUser,
+  requireAuth,
+  requireRole
+} from './utils/auth.js';
+import { provisionStudentAccount } from './utils/studentProvisioning.js';
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -33,7 +45,7 @@ app.get('/api/health', async (_req, res) => {
 // Bootstrap all spatial & ERP data for frontend cockpit
 app.get('/api/bootstrap', async (_req, res) => {
   try {
-    const [nodeDocs, edgeDocs, facultyList, appointments, cleaningReports, hazardDocs, grievances, students] =
+    const [nodeDocs, edgeDocs, facultyList, appointments, cleaningReports, hazardDocs, grievances, students, gatePasses, libraryBooks] =
       await Promise.all([
         SpatialNode.find().lean(),
         GraphEdge.find().lean(),
@@ -42,7 +54,9 @@ app.get('/api/bootstrap', async (_req, res) => {
         CleaningReport.find().sort({ createdAt: -1 }).lean(),
         Hazard.find().lean(),
         Grievance.find().sort({ createdAt: -1 }).lean(),
-        Student.find().lean()
+        Student.find().lean(),
+        HostelGatePass.find().sort({ createdAt: -1 }).lean(),
+        LibraryBook.find().lean()
       ]);
 
     const nodes = {};
@@ -65,7 +79,9 @@ app.get('/api/bootstrap', async (_req, res) => {
       cleaningReports,
       hazardMap,
       grievances,
-      students
+      students,
+      gatePasses,
+      libraryBooks
     });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -266,9 +282,7 @@ app.patch('/api/students/:usn/mobility', async (req, res) => {
 app.patch('/api/students/:usn/academic', async (req, res) => {
   try {
     const updates = {};
-    if (typeof req.body.presentToday === 'boolean') updates.presentToday = req.body.presentToday;
     if (typeof req.body.cieMarks === 'number') updates.cieMarks = req.body.cieMarks;
-    if (typeof req.body.isCondoned === 'boolean') updates.isCondoned = req.body.isCondoned;
     if (req.body.notes !== undefined) updates['mobilityProfile.notes'] = req.body.notes;
 
     const updated = await Student.findOneAndUpdate(
@@ -279,6 +293,353 @@ app.patch('/api/students/:usn/academic', async (req, res) => {
 
     if (!updated) return res.status(404).json({ error: 'Student not found' });
     res.json(updated);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+// =========================================================================
+// AUTHENTICATION & SESSION MANAGEMENT
+// =========================================================================
+app.post('/api/auth/login', async (req, res) => {
+  try {
+    const rawId = String(req.body.identifier || req.body.username || req.body.email || '').trim();
+    const password = String(req.body.password || '');
+
+    if (!rawId || !password) {
+      return res.status(400).json({ error: 'Please enter your USN / Email / Staff ID and password.' });
+    }
+
+    const lowered = rawId.toLowerCase();
+    const uppered = rawId.toUpperCase();
+    const user = await User.findOne({
+      $or: [
+        { username: lowered },
+        { email: lowered },
+        { identifier: uppered },
+        { identifier: rawId }
+      ]
+    });
+
+    if (!user || !verifyPassword(password, user.passwordHash)) {
+      return res.status(401).json({ error: 'Invalid credentials. Please check your ID and password.' });
+    }
+
+    if (!user.isActive) {
+      return res.status(403).json({ error: 'Account is deactivated. Contact System Admin.' });
+    }
+
+    user.lastLoginAt = new Date();
+    await user.save();
+
+    const token = signToken(user);
+    const student =
+      user.role === 'student'
+        ? await Student.findOne({ usn: user.identifier }).lean()
+        : null;
+
+    res.json({
+      token,
+      user: sanitizeUser(user),
+      student
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.get('/api/auth/me', requireAuth, async (req, res) => {
+  try {
+    const user = await User.findById(req.auth.sub).lean();
+    if (!user || !user.isActive) {
+      return res.status(401).json({ error: 'Session expired or user inactive.' });
+    }
+    const student =
+      user.role === 'student'
+        ? await Student.findOne({ usn: user.identifier }).lean()
+        : null;
+    res.json({ user: sanitizeUser(user), student });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// =========================================================================
+// ADMIN STUDENT ACCOUNT PROVISIONING (SINGLE & EXCEL BULK)
+// =========================================================================
+app.get('/api/admin/students', requireAuth, requireRole('admin', 'hod'), async (_req, res) => {
+  try {
+    const [students, users] = await Promise.all([
+      Student.find().sort({ createdAt: -1 }).lean(),
+      User.find({ role: 'student' }).lean()
+    ]);
+
+    const userByUsn = new Map(users.map((u) => [u.identifier, u]));
+    const merged = students.map((s) => {
+      const account = userByUsn.get(s.usn);
+      return {
+        ...s,
+        email: account?.email || `${s.usn.toLowerCase()}@bmsit.in`,
+        hasAccount: Boolean(account),
+        isActive: account ? account.isActive : false,
+        lastLoginAt: account?.lastLoginAt || null,
+        createdBy: account?.createdBy || 'system'
+      };
+    });
+
+    res.json({ students: merged });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/admin/students', requireAuth, requireRole('admin', 'hod'), async (req, res) => {
+  try {
+    const result = await provisionStudentAccount(req.body, {
+      defaultPassword: req.body.password || 'student123',
+      updateExisting: Boolean(req.body.overwrite),
+      createdBy: req.auth.identifier
+    });
+
+    if (result.status === 'error') {
+      return res.status(400).json({ error: result.error });
+    }
+    if (result.status === 'skipped') {
+      return res.status(409).json({ error: result.error });
+    }
+
+    res.status(201).json(result);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+app.post('/api/admin/students/bulk', requireAuth, requireRole('admin', 'hod'), async (req, res) => {
+  try {
+    const rows = Array.isArray(req.body.students) ? req.body.students : [];
+    if (rows.length === 0) {
+      return res.status(400).json({ error: 'No student rows provided in upload.' });
+    }
+    if (rows.length > 500) {
+      return res.status(400).json({ error: 'Maximum 500 student rows allowed per upload batch.' });
+    }
+
+    const defaultPassword = String(req.body.defaultPassword || 'student123').trim() || 'student123';
+    const updateExisting = Boolean(req.body.updateExisting);
+
+    const summary = {
+      createdCount: 0,
+      updatedCount: 0,
+      skippedCount: 0,
+      errorCount: 0,
+      errors: [],
+      results: []
+    };
+
+    for (let i = 0; i < rows.length; i++) {
+      const outcome = await provisionStudentAccount(rows[i], {
+        defaultPassword,
+        updateExisting,
+        createdBy: req.auth.identifier
+      });
+
+      if (outcome.status === 'created') {
+        summary.createdCount += 1;
+        summary.results.push(outcome.student);
+      } else if (outcome.status === 'updated') {
+        summary.updatedCount += 1;
+        summary.results.push(outcome.student);
+      } else if (outcome.status === 'skipped') {
+        summary.skippedCount += 1;
+        summary.errors.push({ row: i + 1, usn: outcome.usn, message: outcome.error });
+      } else {
+        summary.errorCount += 1;
+        summary.errors.push({ row: i + 1, usn: outcome.usn, message: outcome.error });
+      }
+    }
+
+    const allStudents = await Student.find().sort({ createdAt: -1 }).lean();
+    res.status(201).json({ ...summary, students: allStudents });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.patch('/api/admin/students/:usn/reset-password', requireAuth, requireRole('admin', 'hod'), async (req, res) => {
+  try {
+    const usn = req.params.usn.trim().toUpperCase();
+    const newPassword = String(req.body.password || 'student123').trim();
+    if (newPassword.length < 4) {
+      return res.status(400).json({ error: 'Password must be at least 4 characters.' });
+    }
+    const updated = await User.findOneAndUpdate(
+      { identifier: usn, role: 'student' },
+      { passwordHash: hashPassword(newPassword) },
+      { returnDocument: 'after' }
+    );
+    if (!updated) return res.status(404).json({ error: 'Student account not found.' });
+    res.json({ ok: true, usn, message: `Password reset for ${usn}` });
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+app.delete('/api/admin/students/:usn', requireAuth, requireRole('admin', 'hod'), async (req, res) => {
+  try {
+    const usn = req.params.usn.trim().toUpperCase();
+    await Promise.all([
+      User.deleteOne({ identifier: usn, role: 'student' }),
+      Student.deleteOne({ usn })
+    ]);
+    res.json({ deleted: true, usn });
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+// =========================================================================
+// GEMINI CAMPUS AI COPILOT ENDPOINT
+// =========================================================================
+app.post('/api/ai/copilot', async (req, res) => {
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    return res.json({ fallback: true, reason: 'GEMINI_API_KEY not configured' });
+  }
+
+  try {
+    const { query, userRole = 'student', context = {} } = req.body;
+    if (!query || !String(query).trim()) {
+      return res.status(400).json({ error: 'Query is required.' });
+    }
+
+    const systemInstruction = `You are Gridlock Campus AI Copilot for BMSIT CSE Academic Complex.
+Active user role: ${userRole}.
+Live campus context JSON: ${JSON.stringify(context).slice(0, 6000)}
+Answer concisely and helpfully using the provided live data (CIE marks, academic timetable, room reallocations, hostel gate passes, library catalog, faculty cabins, active corridor hazards, building nodes). Keep formatting clean with bullet points.`;
+
+    const models = ['gemini-3.5-flash-lite', 'gemini-3-flash-preview', 'gemini-2.5-flash-lite'];
+    let lastReason = 'Unknown error';
+    let lastDetail = '';
+
+    for (const modelName of models) {
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ role: 'user', parts: [{ text: `${systemInstruction}\n\nUser Question: ${query}` }] }],
+          generationConfig: { temperature: 0.4, maxOutputTokens: 512 }
+        })
+      });
+
+      if (response.ok) {
+        const payload = await response.json();
+        const answer = payload?.candidates?.[0]?.content?.parts?.map((p) => p.text).filter(Boolean).join('\n');
+        if (answer) {
+          return res.json({
+            fallback: false,
+            poweredBy: modelName,
+            title: '✨ Gemini Campus AI Intelligence',
+            text: answer,
+            badges: [
+              { label: `Gemini Live (${modelName})`, color: 'purple' },
+              { label: `Role: ${String(userRole).toUpperCase()}`, color: 'blue' }
+            ]
+          });
+        }
+      } else {
+        lastReason = `Gemini HTTP ${response.status} (${modelName})`;
+        lastDetail = (await response.text().catch(() => '')).slice(0, 200);
+        if (response.status !== 404) break;
+      }
+    }
+
+    return res.json({ fallback: true, reason: lastReason, detail: lastDetail });
+  } catch (err) {
+    return res.json({ fallback: true, reason: err.message });
+  }
+});
+
+// =========================================================================
+// DIGITAL HOSTEL GATE PASS & LIBRARY CATALOG
+// =========================================================================
+app.get('/api/gatepass', async (_req, res) => {
+  try {
+    const passes = await HostelGatePass.find().sort({ createdAt: -1 }).lean();
+    res.json({ gatePasses: passes });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/gatepass', async (req, res) => {
+  try {
+    const pass = await HostelGatePass.create({
+      id: req.body.id || `GP-${Math.floor(4100 + Math.random() * 5800)}`,
+      studentUsn: req.body.studentUsn,
+      studentName: req.body.studentName,
+      hostelBlock: req.body.hostelBlock || 'BMSIT Hostel Block A',
+      roomNo: req.body.roomNo || 'A-204',
+      reason: req.body.reason,
+      departureDateTime: req.body.departureDateTime,
+      returnDateTime: req.body.returnDateTime,
+      parentNotified: true,
+      parentStatus: 'SMS Alert Sent to Guardian',
+      status: 'Pending'
+    });
+    res.status(201).json(pass.toObject());
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+app.patch('/api/gatepass/:id', async (req, res) => {
+  try {
+    const { status, reviewedBy } = req.body;
+    const updated = await HostelGatePass.findOneAndUpdate(
+      { id: req.params.id },
+      { status, reviewedBy: reviewedBy || 'Warden / Admin' },
+      { returnDocument: 'after' }
+    ).lean();
+    if (!updated) return res.status(404).json({ error: 'Gate pass not found' });
+    res.json(updated);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+app.get('/api/library', async (_req, res) => {
+  try {
+    const books = await LibraryBook.find().lean();
+    res.json({ libraryBooks: books });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.patch('/api/library/:id/borrow', async (req, res) => {
+  try {
+    const usn = String(req.body.usn || '').trim().toUpperCase();
+    const book = await LibraryBook.findOne({ id: req.params.id });
+    if (!book) return res.status(404).json({ error: 'Book not found' });
+
+    const alreadyBorrowed = book.borrowedByUsns.includes(usn);
+    if (alreadyBorrowed) {
+      book.borrowedByUsns = book.borrowedByUsns.filter((u) => u !== usn);
+      book.availableCopies = Math.min(book.totalCopies, book.availableCopies + 1);
+      if (book.borrowedByUsns.length === 0) book.dueDate = null;
+    } else {
+      if (book.availableCopies <= 0) {
+        return res.status(409).json({ error: 'No copies currently available for checkout.' });
+      }
+      book.borrowedByUsns.push(usn);
+      book.availableCopies -= 1;
+      const due = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000);
+      book.dueDate = due.toISOString().split('T')[0];
+    }
+
+    await book.save();
+    res.json(book.toObject());
   } catch (err) {
     res.status(400).json({ error: err.message });
   }

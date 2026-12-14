@@ -1,40 +1,43 @@
 import React, { useState } from 'react';
-import { 
-  auditBuildingTopology, 
-  synthesizeAiRoute 
+import {
+  auditBuildingTopology,
+  synthesizeAiRoute
 } from '../services/aiSpatialEngine.js';
-import { 
-  Cpu, 
-  QrCode, 
-  Map as MapIcon, 
-  Printer, 
-  Plus, 
-  Sparkles, 
-  CheckCircle2, 
-  AlertTriangle, 
-  Upload, 
-  Layers, 
-  Navigation, 
-  ShieldCheck, 
-  FileText, 
-  Compass, 
-  CornerDownRight, 
+import StudentAccountManager from './StudentAccountManager.jsx';
+import {
+  Cpu,
+  QrCode,
+  Map as MapIcon,
+  Printer,
+  Plus,
+  Sparkles,
+  CheckCircle2,
+  AlertTriangle,
+  Upload,
+  Layers,
+  Navigation,
+  ShieldCheck,
+  FileText,
+  Compass,
+  CornerDownRight,
   Sliders,
   Send,
   Zap,
   Activity,
-  ArrowRight
+  ArrowRight,
+  Users
 } from 'lucide-react';
 
-export default function AdminStudio({ 
-  nodes = {}, 
-  edges = [], 
-  hazardMap = {}, 
-  onAddNewNode, 
-  onAddNewEdge, 
-  onApplyAiRoute 
+export default function AdminStudio({
+  nodes = {},
+  edges = [],
+  hazardMap = {},
+  onAddNewNode,
+  onAddNewEdge,
+  onApplyAiRoute,
+  onStudentsUpdated
 }) {
-  const [activeSubTab, setActiveSubTab] = useState('ai_engine'); // 'ai_engine', 'qr_studio', 'map_improviser'
+  const [activeSubTab, setActiveSubTab] = useState('student_accounts'); // 'student_accounts', 'ai_engine', 'qr_studio', 'map_improviser'
 
   // --- AI ENGINE STATE ---
   const [aiPrompt, setAiPrompt] = useState('Create accessible wheelchair route from Main Entrance to HOD Suite avoiding all stairs (Elevator Only)');
@@ -166,7 +169,19 @@ export default function AdminStudio({
         </div>
 
         {/* Studio Sub-Tab Switcher */}
-        <div className="flex rounded-xl bg-slate-950 p-1 border border-slate-800">
+        <div className="flex flex-wrap gap-1 rounded-xl bg-slate-950 p-1 border border-slate-800">
+          <button
+            onClick={() => setActiveSubTab('student_accounts')}
+            className={`flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+              activeSubTab === 'student_accounts'
+                ? 'bg-cyan-600 text-white shadow-md'
+                : 'text-slate-400 hover:text-white'
+            }`}
+          >
+            <Users className="h-4 w-4" />
+            <span>Student Accounts</span>
+          </button>
+
           <button
             onClick={() => setActiveSubTab('ai_engine')}
             className={`flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
@@ -204,6 +219,13 @@ export default function AdminStudio({
           </button>
         </div>
       </div>
+
+      {/* ========================================================================= */}
+      {/* SUB-TAB 0: STUDENT ACCOUNT PROVISIONING (SINGLE & EXCEL BULK)             */}
+      {/* ========================================================================= */}
+      {activeSubTab === 'student_accounts' && (
+        <StudentAccountManager onStudentsUpdated={onStudentsUpdated} />
+      )}
 
       {/* ========================================================================= */}
       {/* SUB-TAB 1: AI SPATIAL BACKEND ENGINE & AUTONOMOUS ROUTE CREATION */}

@@ -22,7 +22,7 @@ import {
   Layers,
   ArrowUpRight
 } from 'lucide-react';
-import { FACULTY_ROSTER, STUDENT_ERP } from '../data/campusData.js';
+import { FACULTY_ROSTER, STUDENT_ERP, TIMETABLE_SCHEDULE } from '../data/campusData.js';
 
 export default function RightHudPanel({
   currentRole = 'student',
@@ -34,6 +34,8 @@ export default function RightHudPanel({
   cleaningReports = [],
   nodes = {},
   onNavigateToNode,
+  studentErp = STUDENT_ERP,
+  timetable = TIMETABLE_SCHEDULE,
   children
 }) {
   const [metricTab, setMetricTab] = useState('metrics'); // 'metrics', 'roster', 'iot'
@@ -44,15 +46,20 @@ export default function RightHudPanel({
   const pendingAppointments = appointments.filter(a => a.status === 'Pending');
   const availableFaculty = facultyList.filter(f => f.status === 'Available');
 
-  // Student Attendance Calculation
-  const attendanceRate = React.useMemo(() => {
-    if (!STUDENT_ERP?.attendance?.length) return 84.6;
-    const avg = STUDENT_ERP.attendance.reduce((sum, item) => sum + item.percentage, 0) / STUDENT_ERP.attendance.length;
-    return parseFloat(avg.toFixed(1));
-  }, []);
+  // Student Academic & CIE Readiness Calculation (weighted by credits)
+  const cieReadinessRate = React.useMemo(() => {
+    const courses = studentErp?.courses || STUDENT_ERP.courses || [];
+    if (!courses.length) return 88.0;
+    const weighted = courses.reduce((acc, c) => {
+      const credit = c.credits || 3;
+      const pct = ((c.cieMarks || 0) / (c.maxCie || 50)) * 100;
+      return { sum: acc.sum + pct * credit, credits: acc.credits + credit };
+    }, { sum: 0, credits: 0 });
+    return parseFloat((weighted.sum / (weighted.credits || 1)).toFixed(1));
+  }, [studentErp]);
   const radius = 42;
   const circumference = 2 * Math.PI * radius;
-  const strokeDashoffset = circumference - (attendanceRate / 100) * circumference;
+  const strokeDashoffset = circumference - (cieReadinessRate / 100) * circumference;
 
   // Faculty Consultations Calculation
   const facultyRate = 91.2;
@@ -144,16 +151,16 @@ export default function RightHudPanel({
         <div className="rounded-xl border border-slate-800/80 bg-slate-900/60 p-4 relative overflow-hidden">
           <div className="flex items-center justify-between mb-2">
             <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-              {currentRole === 'student' && 'Attendance Health'}
+              {currentRole === 'student' && 'Academic & CIE Readiness'}
               {(currentRole === 'faculty' || currentRole === 'hod') && 'Department Load'}
               {currentRole === 'janitorial' && 'Floor Hygiene Index'}
               {currentRole === 'admin' && 'Mesh Node Uptime'}
             </span>
             <span className="text-[10px] font-mono text-cyan-400 font-bold bg-cyan-950/60 px-1.5 py-0.5 rounded border border-cyan-800/50">
-              {currentRole === 'student' && 'VTU Safe'}
+              {currentRole === 'student' && 'CIE Ready'}
               {(currentRole === 'faculty' || currentRole === 'hod') && 'Optimal'}
               {currentRole === 'janitorial' && 'Safe Zone'}
-              {currentRole === 'admin' && '24/24 Online'}
+              {currentRole === 'admin' && `${Object.keys(nodes).length || 26} Online`}
             </span>
           </div>
 
@@ -206,13 +213,13 @@ export default function RightHudPanel({
             {/* Inner Ring Text */}
             <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
               <span className="text-2xl font-black text-white font-mono tracking-tight">
-                {currentRole === 'student' && `${attendanceRate}%`}
+                {currentRole === 'student' && `${cieReadinessRate}%`}
                 {(currentRole === 'faculty' || currentRole === 'hod') && `${facultyRate}%`}
                 {currentRole === 'janitorial' && `${hygieneRate}%`}
                 {currentRole === 'admin' && '100%'}
               </span>
               <span className="text-[10px] text-slate-400 font-medium">
-                {currentRole === 'student' && 'Average'}
+                {currentRole === 'student' && 'CIE Index'}
                 {(currentRole === 'faculty' || currentRole === 'hod') && 'Efficiency'}
                 {currentRole === 'janitorial' && 'Dry Floor'}
                 {currentRole === 'admin' && 'Mesh Active'}
@@ -220,32 +227,28 @@ export default function RightHudPanel({
             </div>
           </div>
 
-          {/* Sub-bar Breakdown for Student */}
+          {/* Sub-bar Breakdown for Student CIE Courses */}
           {currentRole === 'student' && (
             <div className="space-y-1.5 pt-2 border-t border-slate-800/60">
-              <div className="flex justify-between text-[10px] text-slate-400">
-                <span>OS (21CS42)</span>
-                <span className="text-emerald-400 font-bold font-mono">88%</span>
-              </div>
-              <div className="w-full bg-slate-800 h-1 rounded-full overflow-hidden">
-                <div className="bg-emerald-500 h-full rounded-full" style={{ width: '88%' }}></div>
-              </div>
-
-              <div className="flex justify-between text-[10px] text-slate-400 pt-1">
-                <span>DBMS (21CS43)</span>
-                <span className="text-emerald-400 font-bold font-mono">85%</span>
-              </div>
-              <div className="w-full bg-slate-800 h-1 rounded-full overflow-hidden">
-                <div className="bg-emerald-500 h-full rounded-full" style={{ width: '85%' }}></div>
-              </div>
-
-              <div className="flex justify-between text-[10px] text-slate-400 pt-1">
-                <span>Computer Networks (21CS44)</span>
-                <span className="text-amber-400 font-bold font-mono">76%</span>
-              </div>
-              <div className="w-full bg-slate-800 h-1 rounded-full overflow-hidden">
-                <div className="bg-amber-500 h-full rounded-full" style={{ width: '76%' }}></div>
-              </div>
+              {(studentErp?.courses || STUDENT_ERP.courses).slice(0, 3).map((course) => {
+                const pct = Math.round(((course.cieMarks || 0) / (course.maxCie || 50)) * 100);
+                return (
+                  <div key={course.code} className="pt-0.5">
+                    <div className="flex justify-between text-[10px] text-slate-400">
+                      <span className="truncate max-w-[175px]">{course.subject} ({course.code})</span>
+                      <span className={`font-bold font-mono ${pct >= 80 ? 'text-emerald-400' : 'text-amber-400'}`}>
+                        {course.cieMarks}/{course.maxCie || 50}
+                      </span>
+                    </div>
+                    <div className="w-full bg-slate-800 h-1 rounded-full overflow-hidden mt-0.5">
+                      <div
+                        className={`h-full rounded-full ${pct >= 80 ? 'bg-emerald-500' : 'bg-amber-500'}`}
+                        style={{ width: `${pct}%` }}
+                      ></div>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           )}
 
@@ -364,19 +367,41 @@ export default function RightHudPanel({
 
         {/* Floating Notification Stacks: Upcoming Bookings & Directory (From reference image) */}
         <div className="space-y-2">
-          {/* Upcoming Consultation / Booking Card */}
-          <div className="rounded-xl border border-slate-800/80 bg-slate-900/60 p-3 hover:border-slate-700 transition">
-            <div className="flex items-center gap-2 mb-1.5">
-              <Calendar className="w-3.5 h-3.5 text-cyan-400" />
-              <span className="text-[10px] font-bold text-white">Upcoming Timetable & Consultations</span>
-            </div>
-            <div className="bg-slate-950/70 p-2 rounded-lg border border-slate-800/80 text-[10px] text-slate-300">
-              <div className="font-semibold text-white">11:30 AM • Cloud Computing Lab</div>
-              <div className="text-slate-400 flex items-center justify-between mt-0.5">
-                <span>Lab 2 (Ground Floor)</span>
-                <span className="font-mono text-cyan-400">Next Slot</span>
+          {/* Upcoming Timetable & Room Reallocation Feed */}
+          <div className="rounded-xl border border-slate-800/80 bg-slate-900/60 p-3 hover:border-slate-700 transition space-y-2">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Calendar className="w-3.5 h-3.5 text-cyan-400" />
+                <span className="text-[10px] font-bold text-white">Timetable & Room Shifts</span>
               </div>
+              <button
+                type="button"
+                onClick={() => onSelectDrawer('erp')}
+                className="text-[9px] font-bold text-cyan-400 hover:text-cyan-300"
+              >
+                Full Grid →
+              </button>
             </div>
+            {timetable.slice(0, 2).map((slot) => (
+              <div
+                key={slot.id}
+                onClick={() => onNavigateToNode?.(slot.nodeId)}
+                className="bg-slate-950/70 p-2 rounded-lg border border-slate-800/80 text-[10px] text-slate-300 cursor-pointer hover:border-cyan-500/40 transition"
+              >
+                <div className="flex items-center justify-between gap-1">
+                  <span className="font-semibold text-white truncate">{slot.day} {slot.time} • {slot.code}</span>
+                  {slot.reallocationNote && (
+                    <span className="rounded bg-amber-500/20 text-amber-300 px-1.5 py-0.5 text-[8px] font-bold shrink-0">
+                      {slot.reallocationNote}
+                    </span>
+                  )}
+                </div>
+                <div className="text-slate-400 flex items-center justify-between mt-0.5">
+                  <span className="truncate">{slot.room}</span>
+                  <span className="font-mono text-cyan-400 shrink-0">Route →</span>
+                </div>
+              </div>
+            ))}
           </div>
 
           {/* Active Hazard Warning if Mopping in Progress */}

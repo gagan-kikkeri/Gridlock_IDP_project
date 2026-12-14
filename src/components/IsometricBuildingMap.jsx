@@ -325,6 +325,28 @@ export default function IsometricBuildingMap({
         </div>
       </div>
 
+      {/* North (N) Compass Rose Orientation Overlay (Bottom Left of Center Stage) */}
+      <div
+        className="absolute bottom-6 left-6 z-20 flex items-center gap-2.5 rounded-2xl bg-slate-950/85 border border-slate-800/80 px-3 py-2 backdrop-blur-xl shadow-2xl select-none"
+        title="Spatial Coordinate Orientation: North is Up (-Y)"
+      >
+        <div className="relative flex h-10 w-10 items-center justify-center rounded-full border border-cyan-500/40 bg-slate-900/90">
+          <span className="absolute -top-1 text-[9px] font-black text-cyan-400">N</span>
+          <span className="absolute -bottom-1 text-[8px] font-bold text-slate-500">S</span>
+          <span className="absolute -left-0.5 text-[8px] font-bold text-slate-500">W</span>
+          <span className="absolute -right-0.5 text-[8px] font-bold text-slate-500">E</span>
+          <Compass className="h-4 w-4 text-cyan-400" />
+        </div>
+        <div className="leading-tight">
+          <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-cyan-300">
+            Compass N ↑
+          </div>
+          <div className="text-[9px] text-slate-400">
+            Grid Aligned • 0° Azimuth
+          </div>
+        </div>
+      </div>
+
       {/* Main SVG Vector Canvas */}
       <svg
         viewBox={`0 0 ${SVG_WIDTH} ${SVG_HEIGHT}`}

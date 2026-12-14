@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { INITIAL_GRIEVANCES, SPATIAL_NODES } from '../data/campusData.js';
 import { 
   Wrench, 
@@ -18,18 +18,28 @@ export default function GrievanceDesk({
   currentScannedNodeId,
   userRole,
   tickets: propTickets,
-  onCreateTicket
+  onCreateTicket,
+  preselectedAsset = null
 }) {
   const [localTickets, setLocalTickets] = useState(INITIAL_GRIEVANCES);
   const tickets = propTickets ?? localTickets;
-  const [showNewModal, setShowNewModal] = useState(false);
+  const [showNewModal, setShowNewModal] = useState(Boolean(preselectedAsset));
   
   // New ticket state
-  const currentNode = SPATIAL_NODES[currentScannedNodeId] || SPATIAL_NODES["N_LH_101"];
-  const [category, setCategory] = useState('Audio/Visual');
-  const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
+  const currentNode = SPATIAL_NODES[preselectedAsset?.nodeId || currentScannedNodeId] || SPATIAL_NODES["N_LH_101"];
+  const [category, setCategory] = useState(preselectedAsset?.category || 'Audio/Visual');
+  const [title, setTitle] = useState(preselectedAsset ? `${preselectedAsset.assetName} (${preselectedAsset.qrCode}) Issue` : '');
+  const [description, setDescription] = useState(preselectedAsset ? `Scanned asset QR ${preselectedAsset.qrCode} in ${preselectedAsset.room}.` : '');
   const [priority, setPriority] = useState('High');
+
+  useEffect(() => {
+    if (preselectedAsset) {
+      setShowNewModal(true);
+      setCategory(preselectedAsset.category || 'Audio/Visual');
+      setTitle(`${preselectedAsset.assetName} (${preselectedAsset.qrCode}) Issue`);
+      setDescription(`Scanned asset QR ${preselectedAsset.qrCode} in ${preselectedAsset.room}.`);
+    }
+  }, [preselectedAsset]);
 
   const categories = [
     'Audio/Visual (Projector/Mic)',

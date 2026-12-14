@@ -16,8 +16,27 @@ import {
   Check,
   X,
   Droplets,
-  Layers
+  Layers,
+  Languages
 } from 'lucide-react';
+
+const KANNADA_LABELS = {
+  portalTitle: 'ರಮೇಶ್ ಎಂ • ಸ್ವಚ್ಛತೆ ಮತ್ತು ಸುರಕ್ಷತಾ ಪೋರ್ಟಲ್',
+  portalSubtitle: 'ಸ್ವಚ್ಛಗೊಳಿಸುವ ವಲಯಗಳನ್ನು ನಮೂದಿಸಿ • ಅಡೆತಡೆ ಇರುವ ಮಾರ್ಗಗಳನ್ನು ಅಪ್ಲಿಕೇಶನ್ ಸ್ವಯಂಚಾಲಿತವಾಗಿ ತಪ್ಪಿಸುತ್ತದೆ',
+  activeDuty: 'ಕರ್ತವ್ಯದಲ್ಲಿ ಸಕ್ರಿಯ',
+  uploadHeading: 'ಹೊಸ ಸ್ವಚ್ಛತಾ ಅವಧಿ ನಮೂದಿಸಿ ಮತ್ತು ಮಾರ್ಗ ನಿರ್ಬಂಧಿಸಿ',
+  selectCorridor: 'ಸ್ವಚ್ಛಗೊಳಿಸುತ್ತಿರುವ ಕಾರಿಡಾರ್ / ಸ್ಥಳ ಆಯ್ಕೆಮಾಡಿ:',
+  activityType: 'ಸ್ವಚ್ಛತೆ / ಅಪಾಯದ ವಿಧ:',
+  durationLabel: 'ಅಂದಾಜು ಸ್ವಚ್ಛತಾ ಅವಧಿ:',
+  notesLabel: 'ಸುರಕ್ಷತಾ ಸೂಚನೆಗಳು ಮತ್ತು ಟಿಪ್ಪಣಿ:',
+  submitButton: 'ಮಾರ್ಗ ನಿರ್ಬಂಧಿಸಿ (Block Corridor)',
+  activeZonesHeading: 'ಸಕ್ರಿಯ ಸ್ವಚ್ಛತಾ ವಲಯಗಳು (ಮಾರ್ಗಗಳು ನಿರ್ಬಂಧಿಸಲಾಗಿದೆ)',
+  wetFloorBadge: 'ಒದ್ದೆ ನೆಲ / Wet Floor',
+  routeBlockedBadge: '🚫 ಮಾರ್ಗ ನಿರ್ಬಂಧಿಸಲಾಗಿದೆ',
+  markCleanedBtn: 'ಸ್ವಚ್ಛಗೊಳಿಸಲಾಗಿದೆ ಮತ್ತು ಮಾರ್ಗ ತೆರೆಯಿರಿ (Marked Cleaned)',
+  clearAllBtn: 'ಎಲ್ಲಾ ತೆರವುಗೊಳಿಸಿ',
+  allClearText: '✓ ಎಲ್ಲಾ ಕಾರಿಡಾರ್‌ಗಳು ಸ್ವಚ್ಛವಾಗಿವೆ ಮತ್ತು ಸುರಕ್ಷಿತವಾಗಿವೆ.'
+};
 
 export default function JanitorialControls({ 
   hazardMap = {}, 
@@ -27,6 +46,8 @@ export default function JanitorialControls({
   onUploadCleaning,
   onCompleteCleaning
 }) {
+  const [lang, setLang] = useState('en'); // 'en' | 'kn'
+  const isKn = lang === 'kn';
   // Form states for uploading a new cleaning report
   const hazardEligibleEdges = GRAPH_EDGES.filter(e => e.canHaveHazard);
 
@@ -99,24 +120,53 @@ export default function JanitorialControls({
           <div>
             <div className="flex items-center gap-2">
               <h3 className="text-base font-bold text-white">
-                Ramesh M • Janitorial Sanitation & Safety Portal
+                {isKn ? KANNADA_LABELS.portalTitle : 'Ramesh M • Janitorial Sanitation & Safety Portal'}
               </h3>
               <span className="rounded-full bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 text-[10px] font-bold text-emerald-400">
-                ACTIVE ON DUTY
+                {isKn ? KANNADA_LABELS.activeDuty : 'ACTIVE ON DUTY'}
               </span>
             </div>
             <p className="text-xs text-slate-300 mt-0.5">
-              Upload active cleaning zones • App pathfinding algorithm automatically avoids blocked corridors
+              {isKn ? KANNADA_LABELS.portalSubtitle : 'Upload active cleaning zones • App pathfinding algorithm automatically avoids blocked corridors'}
             </p>
           </div>
         </div>
 
+        <div className="flex items-center gap-2">
+          {/* English / ಕನ್ನಡ Language Toggle */}
+          <div className="flex items-center rounded-xl bg-slate-950 p-1 border border-slate-800">
+            <Languages className="h-3.5 w-3.5 text-amber-400 mx-1.5" />
+            <button
+              type="button"
+              onClick={() => setLang('en')}
+              className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
+                lang === 'en' ? 'bg-amber-500 text-slate-950' : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              English
+            </button>
+            <button
+              type="button"
+              onClick={() => setLang('kn')}
+              className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
+                lang === 'kn' ? 'bg-amber-500 text-slate-950' : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              ಕನ್ನಡ
+            </button>
+          </div>
+
         {activeReports.length > 0 && (
           <div className="flex items-center gap-2 rounded-xl bg-amber-500/10 border border-amber-500/30 px-3.5 py-1.5 text-xs text-amber-300">
             <span className="h-2.5 w-2.5 rounded-full bg-amber-400 animate-ping" />
-            <span className="font-bold">{activeReports.length} Corridor Route{activeReports.length > 1 ? 's' : ''} Blocked for Cleaning</span>
+            <span className="font-bold">
+              {isKn
+                ? `${activeReports.length} ${KANNADA_LABELS.wetFloorBadge}`
+                : `${activeReports.length} Corridor Route${activeReports.length > 1 ? 's' : ''} Blocked for Cleaning`}
+            </span>
           </div>
         )}
+        </div>
       </div>
 
       {uploadSuccessToast && (
@@ -131,7 +181,7 @@ export default function JanitorialControls({
         <div className="flex items-center justify-between border-b border-slate-800 pb-3">
           <div className="flex items-center gap-2 text-sm font-bold text-white uppercase tracking-wider">
             <Upload className="h-4 w-4 text-amber-400" />
-            Upload New Cleaning Session & Block Route
+            {isKn ? KANNADA_LABELS.uploadHeading : 'Upload New Cleaning Session & Block Route'}
           </div>
           <span className="text-[11px] text-slate-400 font-mono">
             Auto Detour Protocol
@@ -144,7 +194,7 @@ export default function JanitorialControls({
             <div>
               <label className="text-slate-300 font-semibold block mb-1.5 flex items-center gap-1.5">
                 <MapPin className="h-3.5 w-3.5 text-amber-400" />
-                Select Corridor / Place Being Cleaned:
+                {isKn ? KANNADA_LABELS.selectCorridor : 'Select Corridor / Place Being Cleaned:'}
               </label>
               <select
                 value={selectedEdgeId}
@@ -166,17 +216,17 @@ export default function JanitorialControls({
             <div>
               <label className="text-slate-300 font-semibold block mb-1.5 flex items-center gap-1.5">
                 <Droplets className="h-3.5 w-3.5 text-blue-400" />
-                Cleaning / Hazard Activity Type:
+                {isKn ? KANNADA_LABELS.activityType : 'Cleaning / Hazard Activity Type:'}
               </label>
               <select
                 value={cleaningType}
                 onChange={(e) => setCleaningType(e.target.value)}
                 className="w-full rounded-xl bg-slate-900 border border-slate-700/80 p-2.5 text-xs font-semibold text-white focus:outline-none focus:border-amber-400 cursor-pointer"
               >
-                <option value="Deep Mopping & Wet Floor">🧼 Deep Mopping & Wet Floor (Slipping Risk)</option>
-                <option value="Chemical Sanitization & Floor Buffing">🧪 Chemical Sanitization & Floor Buffing</option>
-                <option value="Liquid Spill / Physical Obstruction">⚠️ Liquid Spill / Pathway Obstruction</option>
-                <option value="Restroom Deep Hygiene Cleaning">🚿 Restroom & Hygiene Wing Deep Clean</option>
+                <option value="Deep Mopping & Wet Floor">🧼 {isKn ? 'ಒದ್ದೆ ನೆಲ / Deep Mopping & Wet Floor' : 'Deep Mopping & Wet Floor (Slipping Risk)'}</option>
+                <option value="Chemical Sanitization & Floor Buffing">🧪 {isKn ? 'ರಾಸಾಯನಿಕ ಸ್ವಚ್ಛತೆ / Chemical Sanitization' : 'Chemical Sanitization & Floor Buffing'}</option>
+                <option value="Liquid Spill / Physical Obstruction">⚠️ {isKn ? 'ದ್ರವ ಸೋರಿಕೆ / ಅಡೆತಡೆ (Liquid Spill)' : 'Liquid Spill / Pathway Obstruction'}</option>
+                <option value="Restroom Deep Hygiene Cleaning">🚿 {isKn ? 'ಶೌಚಾಲಯ ಸ್ವಚ್ಛತೆ / Restroom Hygiene' : 'Restroom & Hygiene Wing Deep Clean'}</option>
               </select>
             </div>
           </div>
@@ -277,7 +327,7 @@ export default function JanitorialControls({
               className="flex items-center gap-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 px-6 py-2.5 text-xs font-black uppercase tracking-wider shadow-lg shadow-amber-500/25 transition active:scale-95"
             >
               <ShieldAlert className="h-4 w-4" />
-              Upload Cleaning Status & Block Route in App
+              {isKn ? KANNADA_LABELS.submitButton : 'Upload Cleaning Status & Block Route in App'}
             </button>
           </div>
         </form>
@@ -289,10 +339,10 @@ export default function JanitorialControls({
           <div className="flex items-center gap-2">
             <h4 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
               <AlertTriangle className="h-4 w-4 text-amber-400" />
-              Active Cleaning Zones (App Routes Blocked)
+              {isKn ? KANNADA_LABELS.activeZonesHeading : 'Active Cleaning Zones (App Routes Blocked)'}
             </h4>
             <span className="rounded-full bg-amber-500/20 text-amber-300 px-2 py-0.5 text-[10px] font-mono font-bold">
-              {activeReports.length} Active
+              {activeReports.length} {isKn ? 'ಸಕ್ರಿಯ' : 'Active'}
             </span>
           </div>
 
@@ -301,14 +351,14 @@ export default function JanitorialControls({
               onClick={onClearAllHazards}
               className="text-xs text-slate-400 hover:text-white flex items-center gap-1 transition"
             >
-              <RotateCcw className="h-3 w-3" /> Clear All
+              <RotateCcw className="h-3 w-3" /> {isKn ? KANNADA_LABELS.clearAllBtn : 'Clear All'}
             </button>
           )}
         </div>
 
         {activeReports.length === 0 ? (
           <div className="rounded-xl bg-slate-950/40 p-6 text-center text-xs text-slate-400 border border-slate-800">
-            ✓ All corridors are clean and unobstructed. No active detours in place.
+            {isKn ? KANNADA_LABELS.allClearText : '✓ All corridors are clean and unobstructed. No active detours in place.'}
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -332,7 +382,7 @@ export default function JanitorialControls({
                     </div>
 
                     <span className="rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider animate-pulse shrink-0">
-                      🚫 ROUTE BLOCKED
+                      {isKn ? KANNADA_LABELS.routeBlockedBadge : '🚫 ROUTE BLOCKED'}
                     </span>
                   </div>
 
@@ -365,7 +415,7 @@ export default function JanitorialControls({
                     className="w-full flex items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white py-2 text-xs font-bold shadow-md shadow-emerald-600/30 transition active:scale-95"
                   >
                     <CheckCircle2 className="h-4 w-4" />
-                    Mark Cleaned & Reopen Route in App
+                    {isKn ? KANNADA_LABELS.markCleanedBtn : 'Mark Cleaned & Reopen Route in App'}
                   </button>
                 </div>
               </div>

@@ -13,7 +13,8 @@ export function heuristic(nodeA, nodeB) {
   if (!nodeA || !nodeB) return 0;
   const dx = (nodeA.x - nodeB.x) * 0.1; // scale canvas pixels to meters approx
   const dy = (nodeA.y - nodeB.y) * 0.1;
-  const dz = (nodeA.floor - nodeB.floor) * 25.0; // 25m effort penalty for vertical ascent
+  // Strictly admissible vertical lower bound matching minimum vertical edge weight (10m elevator)
+  const dz = Math.abs(nodeA.floor - nodeB.floor) * 10.0;
   return Math.sqrt(dx * dx + dy * dy + dz * dz);
 }
 
@@ -242,6 +243,20 @@ function reconstructPath(cameFrom, current, startId, hazardMap, customNodes = SP
   // Normal walking speed approx 1.3 meters/second + vertical stairs penalty
   const estimatedSeconds = Math.round(totalMeters / 1.35 + (nodes.some(n => n.floor === 1) && nodes.some(n => n.floor === 0) ? 15 : 0));
 
+  let initialHeading = 'North';
+  let firstLegInstruction = directions[1] || directions[0] || '';
+  if (edgeDetails.length > 0 && nodes.length >= 2) {
+    const firstEdge = edgeDetails[0];
+    if (firstEdge.isVertical) {
+      initialHeading = nodes[1].floor > nodes[0].floor ? 'Upward (Vertical Transit)' : 'Downward (Vertical Transit)';
+    } else {
+      const dx0 = nodes[1].x - nodes[0].x;
+      const dy0 = nodes[1].y - nodes[0].y;
+      if (Math.abs(dx0) > Math.abs(dy0)) initialHeading = dx0 > 0 ? 'East' : 'West';
+      else initialHeading = dy0 > 0 ? 'South' : 'North';
+    }
+  }
+
   return {
     success: true,
     path,
@@ -250,6 +265,8 @@ function reconstructPath(cameFrom, current, startId, hazardMap, customNodes = SP
     estimatedSeconds,
     detoured: hasActiveHazards,
     isAccessible: requireAccessible,
+    initialHeading,
+    firstLegInstruction,
     directions
   };
 }

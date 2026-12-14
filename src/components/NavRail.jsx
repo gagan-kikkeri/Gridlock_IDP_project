@@ -12,12 +12,16 @@ import {
   Sparkles,
   ChevronRight,
   Settings,
-  HelpCircle
+  HelpCircle,
+  LogOut
 } from 'lucide-react';
 
 export default function NavRail({
   currentRole = 'student',
+  currentUser = null,
+  canSwitchRoles = false,
   onRoleChange,
+  onLogout,
   activeDrawer = 'none', // 'none' (pure 3d map), 'erp', 'cabin', 'grievance', 'janitorial', 'admin'
   onSelectDrawer,
   onOpenScanner,
@@ -35,8 +39,16 @@ export default function NavRail({
   ];
 
   const currentRoleObj = roles.find(r => r.id === currentRole) || roles[0];
+  const displayName = currentUser?.name || currentRoleObj.name;
+  const displayInitials = displayName
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map(part => part[0].toUpperCase())
+    .join('') || currentRoleObj.initials;
 
   const handleCycleRole = () => {
+    if (!canSwitchRoles) return;
     const currentIndex = roles.findIndex(r => r.id === currentRole);
     const nextIndex = (currentIndex + 1) % roles.length;
     onRoleChange(roles[nextIndex].id);
@@ -44,7 +56,7 @@ export default function NavRail({
 
   const navItems = [
     { id: 'none', label: '3D Spatial Map', icon: Navigation, desc: 'Real-time multi-floor isometric digital twin' },
-    { id: 'erp', label: 'Campus ERP', icon: GraduationCap, desc: 'Attendance, CIE marks, fees, hall ticket' },
+    { id: 'erp', label: 'Campus ERP', icon: GraduationCap, desc: 'CIE marks, timetable, fees, gate pass & library' },
     { id: 'cabin', label: 'Cabin Radar', icon: Users, desc: 'Faculty presence & student consultations', hideForJanitor: true },
     { id: 'grievance', label: 'Geo-Helpdesk', icon: Wrench, desc: 'Classroom & hardware maintenance reports' },
     { id: 'janitorial', label: 'Cleaning Log', icon: AlertTriangle, desc: 'Custodial hazard avoidance & mopping logs' },
@@ -60,10 +72,14 @@ export default function NavRail({
         <button
           onClick={handleCycleRole}
           className="relative group p-0.5 rounded-2xl bg-gradient-to-tr from-slate-800 to-slate-700 hover:scale-105 active:scale-95 transition"
-          title={`Active Persona: ${currentRoleObj.label} (${currentRoleObj.name}) - Click to switch persona`}
+          title={
+            canSwitchRoles
+              ? `Signed in as ${displayName} (${currentRoleObj.label}) - Click to preview role`
+              : `Signed in as ${displayName} (${currentRoleObj.label})`
+          }
         >
           <div className={`w-10 h-10 rounded-xl bg-gradient-to-tr ${currentRoleObj.color} flex items-center justify-center text-xs font-black text-white shadow-lg shadow-black/50`}>
-            {currentRoleObj.initials}
+            {displayInitials}
           </div>
           <span className="absolute -bottom-1 -right-1 flex h-3 w-3">
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
@@ -148,6 +164,17 @@ export default function NavRail({
         >
           <ShieldAlert className="w-5 h-5" />
         </button>
+
+        {/* Sign Out */}
+        {onLogout && (
+          <button
+            onClick={onLogout}
+            className="p-2.5 rounded-xl bg-slate-900 text-slate-400 hover:text-red-300 hover:bg-red-950/50 border border-slate-800 transition"
+            title="Sign Out"
+          >
+            <LogOut className="w-5 h-5" />
+          </button>
+        )}
       </div>
     </aside>
   );

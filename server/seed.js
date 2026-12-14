@@ -6,6 +6,10 @@ import CleaningReport from './models/CleaningReport.js';
 import Hazard from './models/Hazard.js';
 import Grievance from './models/Grievance.js';
 import Student from './models/Student.js';
+import User from './models/User.js';
+import HostelGatePass from './models/HostelGatePass.js';
+import LibraryBook from './models/LibraryBook.js';
+import { hashPassword } from './utils/auth.js';
 import {
   SPATIAL_NODES,
   GRAPH_EDGES,
@@ -13,7 +17,9 @@ import {
   INITIAL_APPOINTMENTS,
   REGISTERED_STUDENTS,
   FACULTY_CLASS_ROSTER,
-  INITIAL_GRIEVANCES
+  INITIAL_GRIEVANCES,
+  INITIAL_GATE_PASSES,
+  LIBRARY_CATALOG
 } from '../src/data/campusData.js';
 
 export async function seedDatabaseIfEmpty() {
@@ -25,7 +31,9 @@ export async function seedDatabaseIfEmpty() {
     cleaningCount,
     hazardCount,
     grievanceCount,
-    studentCount
+    studentCount,
+    gatePassCount,
+    libraryCount
   ] = await Promise.all([
     SpatialNode.countDocuments(),
     GraphEdge.countDocuments(),
@@ -34,7 +42,9 @@ export async function seedDatabaseIfEmpty() {
     CleaningReport.countDocuments(),
     Hazard.countDocuments(),
     Grievance.countDocuments(),
-    Student.countDocuments()
+    Student.countDocuments(),
+    HostelGatePass.countDocuments(),
+    LibraryBook.countDocuments()
   ]);
 
   if (nodeCount === 0) {
@@ -90,11 +100,7 @@ export async function seedDatabaseIfEmpty() {
         name: rosterItem.name,
         section: reg?.section || 'B',
         semester: reg?.semester || 2,
-        attendancePct: rosterItem.attendancePct,
         cieMarks: rosterItem.cieMarks,
-        presentToday: rosterItem.presentToday,
-        isShortage: !!rosterItem.isShortage,
-        isCondoned: false,
         mobilityProfile: reg?.mobilityProfile || {
           hasMobilityImpairment: false,
           conditionType: 'None',
@@ -105,5 +111,88 @@ export async function seedDatabaseIfEmpty() {
       };
     });
     await Student.insertMany(mergedStudents);
+  }
+
+  if (gatePassCount === 0) {
+    await HostelGatePass.insertMany(INITIAL_GATE_PASSES);
+  }
+
+  if (libraryCount === 0) {
+    await LibraryBook.insertMany(LIBRARY_CATALOG);
+  }
+
+  // Ensure default staff + student login accounts exist
+  const staffAccounts = [
+    {
+      username: 'admin',
+      identifier: 'SYS-ADM-01',
+      email: 'admin@bmsit.in',
+      name: 'SuperAdmin',
+      role: 'admin',
+      passwordHash: hashPassword('admin123'),
+      department: 'IT & Administration'
+    },
+    {
+      username: 'hod',
+      identifier: 'CSE-HOD-01',
+      email: 'hod.cse@bmsit.in',
+      name: 'Dr. Harish Kumar N',
+      role: 'hod',
+      passwordHash: hashPassword('hod123'),
+      department: 'CSE'
+    },
+    {
+      username: 'faculty',
+      identifier: 'CSE-FAC-08',
+      email: 'rajesh.k@bmsit.in',
+      name: 'Prof. Rajesh K',
+      role: 'faculty',
+      passwordHash: hashPassword('faculty123'),
+      department: 'CSE'
+    },
+    {
+      username: 'janitor',
+      identifier: 'FAC-JAN-04',
+      email: 'ramesh.m@bmsit.in',
+      name: 'Ramesh M',
+      role: 'janitorial',
+      passwordHash: hashPassword('janitor123'),
+      department: 'Facilities & Safety'
+    }
+  ];
+
+  for (const staff of staffAccounts) {
+    await User.updateOne(
+      { identifier: staff.identifier },
+      { $setOnInsert: staff },
+      { upsert: true }
+    );
+  }
+
+  const allStudents = await Student.find().lean();
+  const defaultStudentHash = hashPassword('student123');
+  for (const st of allStudents) {
+    const email =
+      st.usn === '26UG1BYCS0588-T'
+        ? 'gagan.gagn.kikkeri@gmail.com'
+        : `${st.usn.toLowerCase()}@bmsit.in`;
+    await User.updateOne(
+      { identifier: st.usn },
+      {
+        $setOnInsert: {
+          username: st.usn.toLowerCase(),
+          identifier: st.usn,
+          email,
+          name: st.name,
+          role: 'student',
+          passwordHash: defaultStudentHash,
+          department: 'CSE',
+          semester: st.semester || 2,
+          section: st.section || 'B',
+          createdBy: 'system'
+        }
+      },
+      { upsert: true }
+    );
   }
 }

@@ -87,7 +87,7 @@ export default function Header({
           <button
             onClick={onOpenAiCopilot}
             className="flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 px-2.5 py-1.5 text-xs font-bold text-white shadow-md shadow-indigo-500/25 transition active:scale-95 border border-indigo-400/40"
-            title="Open Campus AI Assistant (Ask about lagging subjects, attendance, leg injury routing, etc.)"
+            title="Open Campus AI Assistant (Ask about lagging subjects, CIE marks, timetable, leg injury routing, etc.)"
           >
             <Sparkles className="h-3.5 w-3.5 text-amber-300" />
             <span className="hidden sm:inline">Ask AI</span>

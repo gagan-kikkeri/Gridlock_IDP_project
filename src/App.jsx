@@ -12,22 +12,38 @@ import JanitorialControls from './components/JanitorialControls.jsx';
 import SosModal from './components/SosModal.jsx';
 import AdminStudio from './components/AdminStudio.jsx';
 import CampusAiCopilot from './components/CampusAiCopilot.jsx';
+import LoginPage from './components/LoginPage.jsx';
 
 import { 
   SPATIAL_NODES, 
   GRAPH_EDGES,
+  FLOOR_ROOMS,
   FACULTY_ROSTER, 
   INITIAL_APPOINTMENTS,
   STUDENT_ERP,
   FACULTY_CLASS_ROSTER,
   REGISTERED_STUDENTS,
-  INITIAL_GRIEVANCES
+  INITIAL_GRIEVANCES,
+  TIMETABLE_SCHEDULE,
+  INITIAL_GATE_PASSES,
+  LIBRARY_CATALOG
 } from './data/campusData.js';
+
+const SPATIAL_CACHE_KEY = 'gridlock_spatial_cache_v1';
+
+function readSpatialCache() {
+  try {
+    const raw = localStorage.getItem(SPATIAL_CACHE_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
 import { 
   findShortestPath, 
   findNearestEmergencyExit 
 } from './services/pathfinding.js';
-import { api } from './services/api.js';
+import { api, getAuthToken, setAuthToken } from './services/api.js';
 
 import { 
   Compass, 
@@ -40,18 +56,25 @@ import {
   AlertTriangle,
   ChevronRight,
   User,
-  Activity
+  Activity,
+  LogOut
 } from 'lucide-react';
 
 export default function App() {
+  // Authentication & Session State
+  const [currentUser, setCurrentUser] = useState(null);
+  const [isAuthChecking, setIsAuthChecking] = useState(() => Boolean(getAuthToken()));
+
   // Navigation & Spatial Cockpit States
   const [activeDrawer, setActiveDrawer] = useState('none'); // 'none' (pure 3D map telemetry), 'erp', 'cabin', 'grievance', 'janitorial', 'admin'
   const [userRole, setUserRole] = useState('student'); // 'student', 'faculty', 'hod', 'janitorial', 'admin'
   const [activeFloor, setActiveFloor] = useState(0); // 0 = Ground Floor, 1 = First Floor
   
-  // Dynamic Spatial Nodes and Graph Edges (Extensible by Admin Studio)
-  const [nodes, setNodes] = useState(SPATIAL_NODES);
-  const [edges, setEdges] = useState(GRAPH_EDGES);
+  // Dynamic Spatial Nodes, Graph Edges, Rooms & Hazard Cache (Offline-capable via localStorage)
+  const initialCache = useMemo(() => readSpatialCache(), []);
+  const [nodes, setNodes] = useState(() => initialCache?.nodes || SPATIAL_NODES);
+  const [edges, setEdges] = useState(() => initialCache?.edges || GRAPH_EDGES);
+  const [rooms] = useState(() => initialCache?.rooms || FLOOR_ROOMS);
 
   // Student Physical Mobility & Disability/Injury Profile (Universal Accessibility)
   const [mobilityProfile, setMobilityProfile] = useState(STUDENT_ERP.profile.mobilityProfile);
@@ -59,9 +82,11 @@ export default function App() {
 
   const [startNodeId, setStartNodeId] = useState('N_ENTRANCE');
   const [targetNodeId, setTargetNodeId] = useState('N_HOD');
+  const [lastScannedNodeId, setLastScannedNodeId] = useState(null);
+  const [preselectedAsset, setPreselectedAsset] = useState(null);
   
   // Real-time Hazard Map & Cleaning Reports
-  const [hazardMap, setHazardMap] = useState({
+  const [hazardMap, setHazardMap] = useState(() => initialCache?.hazardMap || {
     'e-gf-06': { isBlocked: true, type: 'Deep Mopping & Wet Floor' }
   });
 
@@ -82,10 +107,12 @@ export default function App() {
     }
   ]);
 
-  // Shared Faculty, Appointments, Grievances & Student Roster State
+  // Shared Faculty, Appointments, Grievances, Gate Passes, Library & Student Roster State
   const [facultyList, setFacultyList] = useState(FACULTY_ROSTER);
   const [appointments, setAppointments] = useState(INITIAL_APPOINTMENTS);
   const [grievances, setGrievances] = useState(INITIAL_GRIEVANCES);
+  const [gatePasses, setGatePasses] = useState(INITIAL_GATE_PASSES);
+  const [libraryBooks, setLibraryBooks] = useState(LIBRARY_CATALOG);
   const [students, setStudents] = useState(() =>
     FACULTY_CLASS_ROSTER.map(r => ({
       ...r,
@@ -100,34 +127,127 @@ export default function App() {
   );
   const [dbConnected, setDbConnected] = useState(false);
 
-  // Load persisted data from MongoDB backend on startup
+  // Persist spatial graph & hazard state to localStorage for offline PWA continuity
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        SPATIAL_CACHE_KEY,
+        JSON.stringify({ nodes, edges, rooms, hazardMap })
+      );
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [nodes, edges, rooms, hazardMap]);
+
+  const loadBootstrapData = async (activeUsnOverride = null) => {
+    try {
+      const data = await api.getBootstrap();
+      if (data.nodes && Object.keys(data.nodes).length > 0) {
+        setNodes(prev => ({ ...prev, ...data.nodes }));
+      }
+      if (data.edges && data.edges.length > 0) setEdges(data.edges);
+      if (data.facultyList && data.facultyList.length > 0) setFacultyList(data.facultyList);
+      if (data.appointments) setAppointments(data.appointments);
+      if (data.cleaningReports) setCleaningReports(data.cleaningReports);
+      if (data.hazardMap) setHazardMap(data.hazardMap);
+      if (data.grievances) setGrievances(data.grievances);
+      if (data.gatePasses && data.gatePasses.length > 0) setGatePasses(data.gatePasses);
+      if (data.libraryBooks && data.libraryBooks.length > 0) setLibraryBooks(data.libraryBooks);
+      if (data.students && data.students.length > 0) {
+        setStudents(data.students);
+        const targetUsn = activeUsnOverride || currentUser?.identifier || STUDENT_ERP.profile.usn;
+        const primaryStudent = data.students.find(s => s.usn === targetUsn);
+        if (primaryStudent?.mobilityProfile) {
+          setMobilityProfile(primaryStudent.mobilityProfile);
+          setIsAccessibleMode(!!primaryStudent.mobilityProfile.hasMobilityImpairment);
+        }
+      }
+      setDbConnected(true);
+    } catch (err) {
+      console.warn('MongoDB API unavailable, using cached/fallback local dataset:', err.message);
+    }
+  };
+
+  // Verify existing session token & load persisted MongoDB data on startup
   useEffect(() => {
     let active = true;
-    api.getBootstrap()
-      .then((data) => {
-        if (!active) return;
-        if (data.nodes && Object.keys(data.nodes).length > 0) setNodes(data.nodes);
-        if (data.edges && data.edges.length > 0) setEdges(data.edges);
-        if (data.facultyList && data.facultyList.length > 0) setFacultyList(data.facultyList);
-        if (data.appointments) setAppointments(data.appointments);
-        if (data.cleaningReports) setCleaningReports(data.cleaningReports);
-        if (data.hazardMap) setHazardMap(data.hazardMap);
-        if (data.grievances) setGrievances(data.grievances);
-        if (data.students && data.students.length > 0) {
-          setStudents(data.students);
-          const primaryStudent = data.students.find(s => s.usn === STUDENT_ERP.profile.usn);
-          if (primaryStudent?.mobilityProfile) {
-            setMobilityProfile(primaryStudent.mobilityProfile);
-            setIsAccessibleMode(!!primaryStudent.mobilityProfile.hasMobilityImpairment);
+    loadBootstrapData();
+
+    if (getAuthToken()) {
+      api.getMe()
+        .then((res) => {
+          if (!active || !res?.user) return;
+          setCurrentUser(res.user);
+          setUserRole(res.user.role);
+          if (res.student?.mobilityProfile) {
+            setMobilityProfile(res.student.mobilityProfile);
+            setIsAccessibleMode(!!res.student.mobilityProfile.hasMobilityImpairment);
           }
-        }
-        setDbConnected(true);
-      })
-      .catch((err) => {
-        console.warn('MongoDB API unavailable, using fallback local dataset:', err.message);
-      });
+        })
+        .catch(() => {
+          setAuthToken(null);
+        })
+        .finally(() => {
+          if (active) setIsAuthChecking(false);
+        });
+    } else {
+      setIsAuthChecking(false);
+    }
+
     return () => { active = false; };
   }, []);
+
+  const handleLoginSuccess = ({ user, student }) => {
+    setCurrentUser(user);
+    setUserRole(user.role);
+    setActiveDrawer('none');
+    if (student?.mobilityProfile) {
+      setMobilityProfile(student.mobilityProfile);
+      setIsAccessibleMode(!!student.mobilityProfile.hasMobilityImpairment);
+    } else {
+      setMobilityProfile(STUDENT_ERP.profile.mobilityProfile);
+      setIsAccessibleMode(false);
+    }
+    loadBootstrapData(user.role === 'student' ? user.identifier : null);
+    setNotification(`Welcome back, ${user.name} (${user.role.toUpperCase()})!`);
+  };
+
+  const handleLogout = () => {
+    setAuthToken(null);
+    setCurrentUser(null);
+    setActiveDrawer('none');
+    setIsSosOpen(false);
+    setIsScannerOpen(false);
+  };
+
+  const activeStudentUsn =
+    currentUser?.role === 'student' ? currentUser.identifier : STUDENT_ERP.profile.usn;
+
+  const activeStudentErp = useMemo(() => {
+    const matchedStudent = students.find(s => s.usn === activeStudentUsn);
+    const isSeedPrimary = activeStudentUsn === STUDENT_ERP.profile.usn;
+    return {
+      ...STUDENT_ERP,
+      profile: {
+        ...STUDENT_ERP.profile,
+        name: currentUser?.role === 'student' ? currentUser.name : (matchedStudent?.name || STUDENT_ERP.profile.name),
+        usn: activeStudentUsn,
+        email: currentUser?.email || STUDENT_ERP.profile.email,
+        semester: matchedStudent?.semester || currentUser?.semester || STUDENT_ERP.profile.semester,
+        section: matchedStudent?.section || currentUser?.section || STUDENT_ERP.profile.section,
+        mobilityProfile: matchedStudent?.mobilityProfile || mobilityProfile
+      },
+      financials: isSeedPrimary
+        ? STUDENT_ERP.financials
+        : {
+            ...STUDENT_ERP.financials,
+            hallTicketStatus: {
+              ...STUDENT_ERP.financials.hallTicketStatus,
+              admitNumber: `HT-2026-${activeStudentUsn.slice(-6)}`
+            }
+          }
+    };
+  }, [activeStudentUsn, currentUser, students, mobilityProfile]);
 
   // Map Telemetry Layers Toggle State
   const [mapLayers, setMapLayers] = useState({
@@ -182,8 +302,8 @@ export default function App() {
     };
     setMobilityProfile(nextProfile);
     setIsAccessibleMode(isImpaired);
-    setStudents(prev => prev.map(s => s.usn === STUDENT_ERP.profile.usn ? { ...s, mobilityProfile: nextProfile } : s));
-    api.updateStudentMobility(STUDENT_ERP.profile.usn, conditionType, notes).catch(console.error);
+    setStudents(prev => prev.map(s => s.usn === activeStudentUsn ? { ...s, mobilityProfile: nextProfile } : s));
+    api.updateStudentMobility(activeStudentUsn, conditionType, notes).catch(console.error);
     setNotification(
       isImpaired 
         ? `♿ Accessibility: ${conditionType} declared. Navigation now mandates Elevator 1 & Ramps with zero stairs!` 
@@ -202,47 +322,88 @@ export default function App() {
       notes: isImpaired ? 'Assisted walking declared' : 'Full mobility'
     };
     setStudents(prev => prev.map(s => s.usn === usn ? { ...s, mobilityProfile: nextProfile } : s));
-    if (usn === STUDENT_ERP.profile.usn) {
+    if (usn === activeStudentUsn) {
       setMobilityProfile(nextProfile);
       setIsAccessibleMode(isImpaired);
     }
     api.updateStudentMobility(usn, conditionType, nextProfile.notes).catch(console.error);
   };
 
-  // Handler for updating faculty/HOD academic fields or medical notes
+  // Handler for updating faculty/HOD academic CIE marks or medical notes
   const handleUpdateStudentAcademic = (usn, payload) => {
     setStudents(prev => prev.map(s => {
       if (s.usn !== usn) return s;
       const updated = { ...s };
-      if (typeof payload.presentToday === 'boolean') updated.presentToday = payload.presentToday;
       if (typeof payload.cieMarks === 'number') updated.cieMarks = payload.cieMarks;
-      if (typeof payload.isCondoned === 'boolean') updated.isCondoned = payload.isCondoned;
       if (payload.notes !== undefined) {
         updated.mobilityProfile = { ...s.mobilityProfile, notes: payload.notes };
       }
       return updated;
     }));
-    if (usn === STUDENT_ERP.profile.usn && payload.notes !== undefined) {
+    if (usn === activeStudentUsn && payload.notes !== undefined) {
       setMobilityProfile(prev => ({ ...prev, notes: payload.notes }));
     }
     api.updateStudentAcademic(usn, payload).catch(console.error);
   };
 
+  // Handlers for Hostel Gate Pass & Library Catalog
+  const handleCreateGatePass = (newPass) => {
+    setGatePasses(prev => [newPass, ...prev]);
+    api.createGatePass(newPass).catch(console.error);
+    setNotification(`🛂 Gate Pass ${newPass.id} submitted with Guardian SMS alert.`);
+  };
+
+  const handleUpdateGatePassStatus = (id, status) => {
+    const reviewer = currentUser?.name || 'Warden / Admin';
+    setGatePasses(prev => prev.map(p => p.id === id ? { ...p, status, reviewedBy: reviewer } : p));
+    api.updateGatePassStatus(id, status, reviewer).catch(console.error);
+    setNotification(`🛂 Gate Pass ${id} marked ${status.toUpperCase()}.`);
+  };
+
+  const handleToggleBorrowBook = async (bookId, usn) => {
+    setLibraryBooks(prev => prev.map(b => {
+      if (b.id !== bookId) return b;
+      const already = (b.borrowedByUsns || []).includes(usn);
+      return {
+        ...b,
+        borrowedByUsns: already
+          ? b.borrowedByUsns.filter(u => u !== usn)
+          : [...(b.borrowedByUsns || []), usn],
+        availableCopies: already
+          ? Math.min(b.totalCopies, b.availableCopies + 1)
+          : Math.max(0, b.availableCopies - 1),
+        dueDate: already ? null : new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
+      };
+    }));
+    api.toggleBorrowBook(bookId, usn).catch(console.error);
+  };
+
   // Handler for creating geo-tagged grievance ticket
   const handleCreateGrievance = (newTicket) => {
     setGrievances(prev => [newTicket, ...prev]);
+    setPreselectedAsset(null);
     api.createGrievance(newTicket).catch(console.error);
     setNotification(`🔧 Ticket ${newTicket.id} saved to MongoDB (${newTicket.room}).`);
   };
 
-  // Handler for QR Scan confirmation
+  // Handler for QR Scan confirmation (Waypoint QR)
   const handleScanComplete = (nodeId) => {
     setStartNodeId(nodeId);
+    setLastScannedNodeId(nodeId);
     const node = nodes[nodeId];
     if (node) {
       setActiveFloor(node.floor);
-      setNotification(`Cartesian Position locked to ${node.label} (${node.qr}) in <180ms!`);
+      setNotification(`Cartesian Position locked to ${node.label} (${node.qr}) with SHA-256 verification!`);
     }
+  };
+
+  // Handler for Equipment Asset QR Scan (Opens Geo-Helpdesk pre-targeted)
+  const handleAssetScan = (asset) => {
+    setPreselectedAsset(asset);
+    setStartNodeId(asset.nodeId);
+    setActiveFloor(asset.floor);
+    setActiveDrawer('grievance');
+    setNotification(`🔧 Asset ${asset.qrCode} scanned! Opening Geo-Helpdesk for ${asset.room}.`);
   };
 
   // Handler for clicking a node directly on the SVG map
@@ -434,6 +595,32 @@ export default function App() {
 
   const activeHazardCount = Object.values(hazardMap).filter(h => h.isBlocked).length;
 
+  if (isAuthChecking) {
+    return (
+      <div className="h-screen w-screen bg-[#070b13] text-slate-200 flex items-center justify-center">
+        <div className="flex items-center gap-3 rounded-2xl border border-slate-800 bg-slate-950/90 px-5 py-3 text-xs font-semibold">
+          <Compass className="h-5 w-5 text-cyan-400 animate-spin" />
+          <span>Restoring Gridlock session...</span>
+        </div>
+      </div>
+    );
+  }
+
+  if (!currentUser) {
+    return <LoginPage onLoginSuccess={handleLoginSuccess} dbConnected={dbConnected} />;
+  }
+
+  const canSwitchRoles = currentUser.role === 'admin';
+  const activeDisplayName =
+    userRole === currentUser.role ? currentUser.name : roleLabels[userRole]?.name || userRole;
+  const activeInitials =
+    activeDisplayName
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map(p => p[0].toUpperCase())
+      .join('') || userRole[0].toUpperCase();
+
   return (
     <div className="h-screen w-screen overflow-hidden bg-[#070b13] text-slate-100 flex flex-col font-sans select-none antialiased">
       {/* Toast Notification */}
@@ -547,28 +734,45 @@ export default function App() {
             <span className="hidden sm:inline text-[11px]">SOS</span>
           </button>
 
-          {/* Role Pill Switcher */}
+          {/* Role Pill / Active User */}
           <button
             onClick={() => {
+              if (!canSwitchRoles) return;
               const roles = ['student', 'faculty', 'hod', 'janitorial', 'admin'];
               const nextRole = roles[(roles.indexOf(userRole) + 1) % roles.length];
               setUserRole(nextRole);
-              setNotification(`Switched persona to: ${nextRole.toUpperCase()}`);
+              setNotification(`Previewing persona: ${nextRole.toUpperCase()}`);
             }}
-            className="flex items-center gap-2 pl-2 pr-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-800 transition text-xs"
-            title="Click to cycle role persona"
+            className={`flex items-center gap-2 pl-2 pr-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 transition text-xs ${
+              canSwitchRoles ? 'hover:bg-slate-800 cursor-pointer' : 'cursor-default'
+            }`}
+            title={
+              canSwitchRoles
+                ? 'Admin: Click to preview another role'
+                : `${activeDisplayName} (${currentUser.identifier})`
+            }
           >
             <div className="w-5 h-5 rounded-md bg-gradient-to-tr from-cyan-600 to-blue-600 flex items-center justify-center text-[10px] font-black text-white">
-              {userRole[0].toUpperCase()}
+              {activeInitials}
             </div>
             <div className="text-left hidden sm:block">
-              <div className="text-[10px] font-bold text-white leading-tight capitalize">
-                {roleLabels[userRole]?.name || userRole}
+              <div className="text-[10px] font-bold text-white leading-tight">
+                {activeDisplayName}
               </div>
               <div className="text-[9px] text-slate-400 leading-tight">
                 {userRole.toUpperCase()}
               </div>
             </div>
+          </button>
+
+          {/* Sign Out Button */}
+          <button
+            onClick={handleLogout}
+            className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-900 text-slate-300 hover:bg-red-600/20 hover:text-red-300 border border-slate-800 hover:border-red-500/40 text-xs font-semibold transition"
+            title="Sign Out"
+          >
+            <LogOut className="w-3.5 h-3.5" />
+            <span className="hidden md:inline text-[11px]">Logout</span>
           </button>
         </div>
       </header>
@@ -578,10 +782,14 @@ export default function App() {
         {/* 1. Left Nav Rail (64px) */}
         <NavRail
           currentRole={userRole}
+          currentUser={currentUser}
+          canSwitchRoles={canSwitchRoles}
           onRoleChange={(newRole) => {
+            if (!canSwitchRoles) return;
             setUserRole(newRole);
-            setNotification(`Switched persona to: ${newRole.toUpperCase()}`);
+            setNotification(`Previewing persona: ${newRole.toUpperCase()}`);
           }}
+          onLogout={handleLogout}
           activeDrawer={activeDrawer}
           onSelectDrawer={(drawerId) => {
             setActiveDrawer(prev => prev === drawerId ? 'none' : drawerId);
@@ -612,6 +820,7 @@ export default function App() {
           onToggleMapLayer={handleToggleMapLayer}
           nodes={nodes}
           onOpenScanner={() => setIsScannerOpen(true)}
+          lastScannedNodeId={lastScannedNodeId}
         />
 
         {/* 3. Center Interactive 3D Digital Twin Map Viewport */}
@@ -643,11 +852,14 @@ export default function App() {
           cleaningReports={cleaningReports}
           nodes={nodes}
           onNavigateToNode={handleNavigateToNode}
+          studentErp={activeStudentErp}
+          timetable={TIMETABLE_SCHEDULE}
         >
           {/* Module Drawer Content */}
           {activeDrawer === 'erp' && (
             <ErpHub 
               userRole={userRole}
+              studentErp={activeStudentErp}
               mobilityProfile={mobilityProfile}
               onUpdateMobilityProfile={handleUpdateMobilityProfile}
               isAccessibleMode={isAccessibleMode}
@@ -655,6 +867,13 @@ export default function App() {
               students={students}
               onUpdateStudentAcademic={handleUpdateStudentAcademic}
               onToggleStudentMobility={handleToggleStudentMobility}
+              gatePasses={gatePasses}
+              onCreateGatePass={handleCreateGatePass}
+              onUpdateGatePassStatus={handleUpdateGatePassStatus}
+              libraryBooks={libraryBooks}
+              onToggleBorrowBook={handleToggleBorrowBook}
+              onNavigateToNode={handleNavigateToNode}
+              timetable={TIMETABLE_SCHEDULE}
             />
           )}
 
@@ -677,6 +896,7 @@ export default function App() {
               userRole={userRole}
               tickets={grievances}
               onCreateTicket={handleCreateGrievance}
+              preselectedAsset={preselectedAsset}
             />
           )}
 
@@ -699,6 +919,7 @@ export default function App() {
               onAddNewNode={handleAddNewNode}
               onAddNewEdge={handleAddNewEdge}
               onApplyAiRoute={handleApplyAiRoute}
+              onStudentsUpdated={(updatedStudents) => setStudents(updatedStudents)}
             />
           )}
         </RightHudPanel>
@@ -707,7 +928,7 @@ export default function App() {
       {/* Universal Campus AI Copilot Assistant */}
       <CampusAiCopilot
         userRole={userRole}
-        studentErp={STUDENT_ERP}
+        studentErp={activeStudentErp}
         facultyRoster={facultyList}
         facultyClassRoster={students}
         appointments={appointments}
@@ -739,6 +960,8 @@ export default function App() {
         isOpen={isScannerOpen}
         onClose={() => setIsScannerOpen(false)}
         onScanComplete={handleScanComplete}
+        onAssetScan={handleAssetScan}
+        nodes={nodes}
       />
 
       {/* Emergency SOS Evacuation Modal with Confirmation Prompt */}
