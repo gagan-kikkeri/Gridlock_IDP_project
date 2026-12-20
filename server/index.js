@@ -2,6 +2,9 @@ import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
 import mongoose from 'mongoose';
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
 
 import SpatialNode from './models/SpatialNode.js';
 import GraphEdge from './models/GraphEdge.js';
@@ -25,11 +28,19 @@ import {
 } from './utils/auth.js';
 import { provisionStudentAccount } from './utils/studentProvisioning.js';
 
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const distPath = path.join(__dirname, '../dist');
+
 const app = express();
 const PORT = process.env.PORT || 5000;
 const MONGODB_URI = process.env.MONGODB_URI;
 
-app.use(cors());
+const corsOrigins = process.env.CORS_ORIGIN
+  ? process.env.CORS_ORIGIN.split(',').map((o) => o.trim()).filter(Boolean)
+  : true;
+
+app.use(cors({ origin: corsOrigins, credentials: true }));
 app.use(express.json({ limit: '5mb' }));
 
 // Health check
@@ -89,7 +100,7 @@ app.get('/api/bootstrap', async (_req, res) => {
 });
 
 // Spatial Nodes (Admin Studio)
-app.post('/api/nodes', async (req, res) => {
+app.post('/api/nodes', requireAuth, requireRole('admin', 'hod'), async (req, res) => {
   try {
     const node = await SpatialNode.findOneAndUpdate(
       { id: req.body.id },
@@ -103,7 +114,7 @@ app.post('/api/nodes', async (req, res) => {
 });
 
 // Graph Edges (Admin Studio)
-app.post('/api/edges', async (req, res) => {
+app.post('/api/edges', requireAuth, requireRole('admin', 'hod'), async (req, res) => {
   try {
     const edge = await GraphEdge.findOneAndUpdate(
       { id: req.body.id },
@@ -117,7 +128,7 @@ app.post('/api/edges', async (req, res) => {
 });
 
 // Faculty Cabin Presence
-app.patch('/api/faculty/:id/status', async (req, res) => {
+app.patch('/api/faculty/:id/status', requireAuth, requireRole('faculty', 'hod', 'admin'), async (req, res) => {
   try {
     const { status } = req.body;
     const statusMessage =
@@ -141,7 +152,7 @@ app.patch('/api/faculty/:id/status', async (req, res) => {
 });
 
 // Appointments
-app.post('/api/appointments', async (req, res) => {
+app.post('/api/appointments', requireAuth, requireRole('student', 'admin'), async (req, res) => {
   try {
     const created = await Appointment.create(req.body);
     res.status(201).json(created.toObject());
@@ -150,7 +161,7 @@ app.post('/api/appointments', async (req, res) => {
   }
 });
 
-app.patch('/api/appointments/:id', async (req, res) => {
+app.patch('/api/appointments/:id', requireAuth, requireRole('faculty', 'hod', 'admin'), async (req, res) => {
   try {
     const updated = await Appointment.findOneAndUpdate(
       { id: req.params.id },
@@ -165,7 +176,7 @@ app.patch('/api/appointments/:id', async (req, res) => {
 });
 
 // Cleaning & Hazards
-app.post('/api/cleaning', async (req, res) => {
+app.post('/api/cleaning', requireAuth, requireRole('janitorial', 'admin', 'hod'), async (req, res) => {
   try {
     const report = await CleaningReport.create(req.body);
     await Hazard.findOneAndUpdate(
@@ -179,7 +190,7 @@ app.post('/api/cleaning', async (req, res) => {
   }
 });
 
-app.patch('/api/cleaning/:id/complete', async (req, res) => {
+app.patch('/api/cleaning/:id/complete', requireAuth, requireRole('janitorial', 'admin', 'hod'), async (req, res) => {
   try {
     const completedAt = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     const updated = await CleaningReport.findOneAndUpdate(
@@ -196,7 +207,7 @@ app.patch('/api/cleaning/:id/complete', async (req, res) => {
   }
 });
 
-app.put('/api/hazards/:edgeId', async (req, res) => {
+app.put('/api/hazards/:edgeId', requireAuth, requireRole('janitorial', 'admin', 'hod'), async (req, res) => {
   try {
     const { isBlocked, type } = req.body;
     if (isBlocked) {
@@ -215,7 +226,7 @@ app.put('/api/hazards/:edgeId', async (req, res) => {
   }
 });
 
-app.delete('/api/hazards', async (_req, res) => {
+app.delete('/api/hazards', requireAuth, requireRole('janitorial', 'admin', 'hod'), async (_req, res) => {
   try {
     const completedAt = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     await Hazard.deleteMany({});
@@ -230,7 +241,7 @@ app.delete('/api/hazards', async (_req, res) => {
 });
 
 // Grievances
-app.post('/api/grievances', async (req, res) => {
+app.post('/api/grievances', requireAuth, async (req, res) => {
   try {
     const created = await Grievance.create(req.body);
     res.status(201).json(created.toObject());
@@ -239,7 +250,7 @@ app.post('/api/grievances', async (req, res) => {
   }
 });
 
-app.patch('/api/grievances/:id', async (req, res) => {
+app.patch('/api/grievances/:id', requireAuth, requireRole('admin', 'hod', 'janitorial'), async (req, res) => {
   try {
     const updated = await Grievance.findOneAndUpdate(
       { id: req.params.id },
@@ -254,7 +265,7 @@ app.patch('/api/grievances/:id', async (req, res) => {
 });
 
 // Student Mobility Profile & Academic Updates
-app.patch('/api/students/:usn/mobility', async (req, res) => {
+app.patch('/api/students/:usn/mobility', requireAuth, async (req, res) => {
   try {
     const { conditionType, notes } = req.body;
     const isImpaired = conditionType !== 'None';
@@ -279,10 +290,15 @@ app.patch('/api/students/:usn/mobility', async (req, res) => {
   }
 });
 
-app.patch('/api/students/:usn/academic', async (req, res) => {
+app.patch('/api/students/:usn/academic', requireAuth, async (req, res) => {
   try {
     const updates = {};
-    if (typeof req.body.cieMarks === 'number') updates.cieMarks = req.body.cieMarks;
+    if (typeof req.body.cieMarks === 'number') {
+      if (!['faculty', 'hod', 'admin'].includes(req.auth.role)) {
+        return res.status(403).json({ error: 'Only faculty, HOD, or admin can update CIE marks.' });
+      }
+      updates.cieMarks = req.body.cieMarks;
+    }
     if (req.body.notes !== undefined) updates['mobilityProfile.notes'] = req.body.notes;
 
     const updated = await Student.findOneAndUpdate(
@@ -550,7 +566,6 @@ Answer concisely and helpfully using the provided live data (CIE marks, academic
       } else {
         lastReason = `Gemini HTTP ${response.status} (${modelName})`;
         lastDetail = (await response.text().catch(() => '')).slice(0, 200);
-        if (response.status !== 404) break;
       }
     }
 
@@ -572,7 +587,7 @@ app.get('/api/gatepass', async (_req, res) => {
   }
 });
 
-app.post('/api/gatepass', async (req, res) => {
+app.post('/api/gatepass', requireAuth, requireRole('student', 'admin'), async (req, res) => {
   try {
     const pass = await HostelGatePass.create({
       id: req.body.id || `GP-${Math.floor(4100 + Math.random() * 5800)}`,
@@ -593,7 +608,7 @@ app.post('/api/gatepass', async (req, res) => {
   }
 });
 
-app.patch('/api/gatepass/:id', async (req, res) => {
+app.patch('/api/gatepass/:id', requireAuth, requireRole('hod', 'admin'), async (req, res) => {
   try {
     const { status, reviewedBy } = req.body;
     const updated = await HostelGatePass.findOneAndUpdate(
@@ -617,7 +632,7 @@ app.get('/api/library', async (_req, res) => {
   }
 });
 
-app.patch('/api/library/:id/borrow', async (req, res) => {
+app.patch('/api/library/:id/borrow', requireAuth, async (req, res) => {
   try {
     const usn = String(req.body.usn || '').trim().toUpperCase();
     const book = await LibraryBook.findOne({ id: req.params.id });
@@ -644,6 +659,17 @@ app.patch('/api/library/:id/borrow', async (req, res) => {
     res.status(400).json({ error: err.message });
   }
 });
+
+// Static SPA serving for single-server production deployments (e.g. Render)
+if (fs.existsSync(distPath)) {
+  app.use(express.static(distPath));
+  app.get('/{*splat}', (req, res) => {
+    if (req.path.startsWith('/api')) {
+      return res.status(404).json({ error: 'API endpoint not found' });
+    }
+    return res.sendFile(path.join(distPath, 'index.html'));
+  });
+}
 
 async function startServer() {
   if (!MONGODB_URI) {
