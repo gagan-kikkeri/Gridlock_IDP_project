@@ -123,10 +123,10 @@ export default function LeftHudPanel({
         className={`${
           isMobileSheetOpen
             ? `flex fixed inset-x-0 bottom-16 z-40 rounded-t-2xl border-t border-x border-[#2A3140] bg-[#181C24] shadow-2xl ${
-                isSheetExpanded ? 'h-[85dvh]' : 'h-[54dvh]'
-              }`
+                isSheetExpanded ? 'h-[75dvh]' : 'h-[54dvh]'
+              } max-h-[75dvh]`
             : 'hidden'
-        } lg:flex lg:static lg:inset-auto lg:w-[340px] lg:h-[calc(100vh-4.5rem)] lg:my-3 lg:ml-4 lg:rounded-2xl lg:border lg:border-[#2A3140] lg:bg-[#181C24] lg:shadow-lg shrink-0 flex-col overflow-hidden z-30 select-none transition-all duration-200`}
+        } lg:flex lg:static lg:inset-auto lg:w-[340px] lg:h-[calc(100vh-4.5rem)] lg:max-h-none lg:my-3 lg:ml-4 lg:rounded-2xl lg:border lg:border-[#2A3140] lg:bg-[#181C24] lg:shadow-lg shrink-0 min-w-0 flex-col overflow-hidden z-30 select-none transition-all duration-200`}
       >
         {/* Mobile Bottom Sheet Handle Bar (< lg) */}
         <div
@@ -426,17 +426,17 @@ export default function LeftHudPanel({
           </div>
 
           {/* Quick Category Filters */}
-          <div>
+          <div className="min-w-0">
             <div className="text-[11px] font-medium text-slate-400 mb-1.5">
               Categories
             </div>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
               {categories.map((c) => (
                 <button
                   type="button"
                   key={c.id}
                   onClick={() => setSelectedCategory(c.id)}
-                  className={`min-h-[34px] px-2.5 py-1 rounded-lg text-[11px] font-semibold transition ${
+                  className={`shrink-0 min-h-[34px] px-2.5 py-1 rounded-lg text-[11px] font-semibold transition ${
                     selectedCategory === c.id
                       ? 'bg-blue-600 text-white'
                       : 'bg-[#1E232E] border border-[#2A3140] text-slate-300 hover:text-white'

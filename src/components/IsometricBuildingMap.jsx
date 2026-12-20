@@ -347,7 +347,7 @@ export default function IsometricBuildingMap({
         <button
           type="button"
           onClick={() => onOpenMobileSearch?.()}
-          className="pointer-events-auto flex-1 min-h-[44px] flex items-center gap-2.5 rounded-xl bg-[#181C24] border border-[#2A3140] px-3.5 py-2 text-left shadow-lg active:bg-[#1E232E] transition"
+          className="pointer-events-auto flex-1 min-w-0 min-h-[44px] flex items-center gap-2 rounded-xl bg-[#181C24] border border-[#2A3140] px-3 py-2 text-left shadow-lg active:bg-[#1E232E] transition"
         >
           <Search className="w-4 h-4 text-slate-400 shrink-0" />
           <span className="text-xs text-slate-300 truncate">
@@ -402,11 +402,9 @@ export default function IsometricBuildingMap({
         </div>
       </div>
 
-      {/* MOBILE BOTTOM-RIGHT THUMB-ZONE FABS: Scan QR + SOS (< lg) */}
+      {/* MOBILE BOTTOM-RIGHT THUMB-ZONE FABS: Scan QR + SOS (< lg, positioned cleanly above bottom-20 Ask AI button) */}
       <div
-        className={`lg:hidden fixed right-3 z-20 flex flex-col items-end gap-2 transition-all ${
-          hasMobileMiniBar ? 'bottom-[136px]' : 'bottom-[78px]'
-        }`}
+        className="lg:hidden fixed right-4 bottom-[134px] z-20 flex flex-col items-end gap-2 transition-all"
         onMouseDown={(e) => e.stopPropagation()}
         onTouchStart={(e) => e.stopPropagation()}
       >

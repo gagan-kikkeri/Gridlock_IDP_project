@@ -147,10 +147,10 @@ export default function RightHudPanel({
         className={`${
           isMobileSheetOpen
             ? `flex fixed inset-x-0 bottom-16 z-40 rounded-t-2xl border-t border-x border-[#2A3140] bg-[#181C24] shadow-2xl ${
-                isSheetExpanded ? 'h-[85dvh]' : 'h-[54dvh]'
-              }`
+                isSheetExpanded ? 'h-[75dvh]' : 'h-[54dvh]'
+              } max-h-[75dvh]`
             : 'hidden'
-        } lg:flex lg:static lg:inset-auto lg:w-[330px] lg:h-[calc(100vh-4.5rem)] lg:my-3 lg:mr-4 lg:rounded-2xl lg:border lg:border-[#2A3140] lg:bg-[#181C24] lg:shadow-lg shrink-0 flex-col overflow-hidden z-30 select-none transition-all duration-200`}
+        } lg:flex lg:static lg:inset-auto lg:w-[330px] lg:h-[calc(100vh-4.5rem)] lg:max-h-none lg:my-3 lg:mr-4 lg:rounded-2xl lg:border lg:border-[#2A3140] lg:bg-[#181C24] lg:shadow-lg shrink-0 min-w-0 flex-col overflow-hidden z-30 select-none transition-all duration-200`}
       >
         {/* Mobile Sheet Handle Bar */}
         <div

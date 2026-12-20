@@ -740,7 +740,7 @@ export default function App() {
     : 'GS';
 
   return (
-    <div className="h-[100dvh] w-screen overflow-hidden bg-[#0E1116] text-slate-100 flex flex-col font-sans select-none antialiased">
+    <div className="h-[100dvh] w-screen overflow-hidden overflow-x-hidden bg-[#0E1116] text-slate-100 flex flex-col font-sans select-none antialiased">
       {/* Toast Notifications */}
       {notification && (
         <div className="fixed top-14 right-4 left-4 sm:left-auto sm:right-6 z-50 sm:max-w-md pointer-events-none">
@@ -920,7 +920,7 @@ export default function App() {
       </header>
 
       {/* Main Spatial Workspace (Desktop 4-Panel | Mobile Full-Screen Map + Bottom Bar) */}
-      <div className="flex-1 flex overflow-hidden relative pb-16 lg:pb-0">
+      <div className="flex-1 flex min-w-0 overflow-hidden relative pb-16 lg:pb-0">
         {/* 1. Left Nav Rail (64px) */}
         <NavRail
           currentRole={userRole}
@@ -966,7 +966,7 @@ export default function App() {
         />
 
         {/* 3. Center Interactive Architectural Map Viewport */}
-        <div className="flex-1 h-full relative overflow-hidden flex flex-col">
+        <div className="flex-1 min-w-0 h-full relative overflow-hidden flex flex-col">
           <IsometricBuildingMap
             activeFloor={activeFloor}
             onFloorChange={setActiveFloor}
@@ -1089,19 +1089,19 @@ export default function App() {
             setExpandDirectionsTrigger((c) => c + 1);
             setMobileSheet('navigate');
           }}
-          className="lg:hidden fixed bottom-[72px] inset-x-3 z-20 min-h-[48px] rounded-xl bg-[#181C24] border border-[#2A3140] px-3.5 py-2 flex items-center justify-between gap-2 shadow-lg text-left"
+          className="lg:hidden fixed bottom-[76px] left-3 right-[126px] z-20 min-h-[48px] rounded-xl bg-[#181C24] border border-[#2A3140] px-3 py-2 flex items-center justify-between gap-2 shadow-lg text-left"
         >
           <div className="min-w-0 flex-1">
-            <div className="text-xs font-semibold text-slate-100 truncate">
+            <div className="text-[11px] font-semibold text-slate-100 truncate">
               {nodes[startNodeId]?.label || startNodeId} → {nodes[targetNodeId]?.label || targetNodeId}
             </div>
-            <div className="text-[11px] font-mono text-slate-400">
+            <div className="text-[10px] font-mono text-slate-400 truncate">
               {activeRoute.totalDistance}m • {Math.floor(activeRoute.estimatedSeconds / 60)}m{' '}
               {activeRoute.estimatedSeconds % 60}s • {activeRoute.directions?.length || 0} steps
             </div>
           </div>
-          <span className="shrink-0 text-[11px] font-semibold text-blue-400 flex items-center gap-0.5">
-            Steps <ChevronRight className="w-3.5 h-3.5" />
+          <span className="shrink-0 text-[10px] font-semibold text-blue-400 flex items-center">
+            Steps <ChevronRight className="w-3 h-3" />
           </span>
         </button>
       )}
@@ -1335,81 +1335,45 @@ export default function App() {
         </div>
       </nav>
 
-      {/* Universal Campus AI Copilot Assistant (Hidden launcher on mobile since accessible via Tools; Gated by Login) */}
-      <div className="hidden lg:block">
-        <CampusAiCopilot
-          isOpen={isAuthenticated && isCopilotOpen}
-          onOpenChange={(open) => {
-            if (open && !currentUser) {
-              openLoginModal(PROTECTED_AUTH_NOTICE, { type: 'copilot' });
-              return;
-            }
-            setIsCopilotOpen(open);
-          }}
-          userRole={userRole}
-          studentErp={activeStudentErp}
-          facultyRoster={facultyList}
-          facultyClassRoster={students}
-          appointments={appointments}
-          hazardMap={hazardMap}
-          nodes={nodes}
-          edges={edges}
-          isAccessibleMode={isAccessibleMode}
-          mobilityProfile={mobilityProfile}
-          onNavigate={(start, target, accessible) => {
-            if (start) setStartNodeId(start);
-            if (target) setTargetNodeId(target);
-            if (accessible !== undefined) setIsAccessibleMode(accessible);
-            const targetNode = nodes[target];
-            if (targetNode) setActiveFloor(targetNode.floor);
-            setActiveDrawer('none');
-            setNotification(`📍 Route loaded: ${nodes[start]?.label || 'Start'} to ${nodes[target]?.label || 'Destination'}`);
-          }}
-          onSetTab={(tab) => {
-            if (tab === 'wayfinding') setActiveDrawer('none');
-            else if (tab === 'admin_studio') handleSelectDrawer('admin');
-            else handleSelectDrawer(tab);
-          }}
-          onUpdateMobilityProfile={handleUpdateMobilityProfile}
-          onToggleAccessibleMode={() => setIsAccessibleMode(prev => !prev)}
-        />
-      </div>
-      {isAuthenticated && isCopilotOpen && (
-        <div className="lg:hidden">
-          <CampusAiCopilot
-            isOpen={isCopilotOpen}
-            onOpenChange={setIsCopilotOpen}
-            userRole={userRole}
-            studentErp={activeStudentErp}
-            facultyRoster={facultyList}
-            facultyClassRoster={students}
-            appointments={appointments}
-            hazardMap={hazardMap}
-            nodes={nodes}
-            edges={edges}
-            isAccessibleMode={isAccessibleMode}
-            mobilityProfile={mobilityProfile}
-            onNavigate={(start, target, accessible) => {
-              if (start) setStartNodeId(start);
-              if (target) setTargetNodeId(target);
-              if (accessible !== undefined) setIsAccessibleMode(accessible);
-              const targetNode = nodes[target];
-              if (targetNode) setActiveFloor(targetNode.floor);
-              setActiveDrawer('none');
-              setIsCopilotOpen(false);
-              setNotification(`📍 Route loaded: ${nodes[start]?.label || 'Start'} to ${nodes[target]?.label || 'Destination'}`);
-            }}
-            onSetTab={(tab) => {
-              setIsCopilotOpen(false);
-              if (tab === 'wayfinding') setActiveDrawer('none');
-              else if (tab === 'admin_studio') handleSelectDrawer('admin');
-              else handleSelectDrawer(tab);
-            }}
-            onUpdateMobilityProfile={handleUpdateMobilityProfile}
-            onToggleAccessibleMode={() => setIsAccessibleMode(prev => !prev)}
-          />
-        </div>
-      )}
+      {/* Universal Campus AI Copilot Assistant (Gated by Login; bottom-20 right-4 on mobile) */}
+      <CampusAiCopilot
+        isOpen={isAuthenticated && isCopilotOpen}
+        onOpenChange={(open) => {
+          if (open && !currentUser) {
+            openLoginModal(PROTECTED_AUTH_NOTICE, { type: 'copilot' });
+            return;
+          }
+          setIsCopilotOpen(open);
+        }}
+        userRole={userRole}
+        studentErp={activeStudentErp}
+        facultyRoster={facultyList}
+        facultyClassRoster={students}
+        appointments={appointments}
+        hazardMap={hazardMap}
+        nodes={nodes}
+        edges={edges}
+        isAccessibleMode={isAccessibleMode}
+        mobilityProfile={mobilityProfile}
+        onNavigate={(start, target, accessible) => {
+          if (start) setStartNodeId(start);
+          if (target) setTargetNodeId(target);
+          if (accessible !== undefined) setIsAccessibleMode(accessible);
+          const targetNode = nodes[target];
+          if (targetNode) setActiveFloor(targetNode.floor);
+          setActiveDrawer('none');
+          setIsCopilotOpen(false);
+          setNotification(`📍 Route loaded: ${nodes[start]?.label || 'Start'} to ${nodes[target]?.label || 'Destination'}`);
+        }}
+        onSetTab={(tab) => {
+          setIsCopilotOpen(false);
+          if (tab === 'wayfinding') setActiveDrawer('none');
+          else if (tab === 'admin_studio') handleSelectDrawer('admin');
+          else handleSelectDrawer(tab);
+        }}
+        onUpdateMobilityProfile={handleUpdateMobilityProfile}
+        onToggleAccessibleMode={() => setIsAccessibleMode(prev => !prev)}
+      />
 
       {/* QR Micro-Location Scanner Modal */}
       <QRScannerModal

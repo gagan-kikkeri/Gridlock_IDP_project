@@ -214,18 +214,15 @@ How can I help you today? Try asking me anything or tap one of the suggested que
             setIsOpen(true);
             setIsMinimized(false);
           }}
-          className="fixed bottom-6 right-6 z-40 flex items-center gap-2.5 rounded-full bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 px-4 py-3 text-sm font-bold text-white shadow-2xl shadow-indigo-500/40 hover:scale-105 active:scale-95 transition border border-indigo-400/40 group"
+          className="fixed bottom-20 right-4 lg:bottom-6 lg:right-6 z-30 min-h-[44px] flex items-center gap-2 rounded-full bg-blue-600 hover:bg-blue-500 px-3.5 py-2.5 lg:px-4 lg:py-3 text-xs lg:text-sm font-semibold text-white shadow-lg border border-blue-400/40 transition"
           title="Open Gridlock Campus AI Assistant"
         >
-          <span className="relative flex h-3 w-3">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-            <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-400"></span>
-          </span>
-          <Sparkles className="h-4 w-4 text-amber-300 group-hover:rotate-12 transition-transform" />
-          <span className="tracking-wide">Ask Campus AI</span>
+          <Sparkles className="h-4 w-4 text-amber-300 shrink-0" />
+          <span className="sm:hidden">Ask AI</span>
+          <span className="hidden sm:inline">Ask Campus AI</span>
           {isAccessibleMode && (
-            <span className="rounded-full bg-emerald-500/30 px-2 py-0.5 text-[10px] text-emerald-200 border border-emerald-400/40">
-              ♿ No-Stairs
+            <span className="hidden sm:inline rounded-full bg-[#131720]/60 px-2 py-0.5 text-[10px] text-slate-100 border border-white/20">
+              Step-Free
             </span>
           )}
         </button>
