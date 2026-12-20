@@ -7,10 +7,17 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+        sans: ['"Inter"', '"Plus Jakarta Sans"', 'system-ui', '-apple-system', 'sans-serif'],
         mono: ['"JetBrains Mono"', 'monospace'],
       },
       colors: {
+        canvas: {
+          DEFAULT: '#0E1116',
+          elevated: '#131720',
+          panel: '#181C24',
+          card: '#1E232E',
+          border: '#2A3140',
+        },
         brand: {
           50: '#eff6ff',
           100: '#dbeafe',

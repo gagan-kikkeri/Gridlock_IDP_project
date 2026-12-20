@@ -91,29 +91,29 @@ export default function GrievanceDesk({
   const getStageIndex = (status) => pipelineStages.indexOf(status);
 
   return (
-    <div className="flex flex-col gap-5 rounded-2xl border border-slate-800 bg-slate-900/90 p-5 shadow-2xl">
+    <div className="flex flex-col gap-5 rounded-2xl border border-[#2A3140] bg-[#181C24] p-4 sm:p-5">
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#2A3140] pb-4">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-600/20 text-amber-400">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-600/15 border border-amber-600/30 text-amber-400">
             <Wrench className="h-5 w-5" />
           </div>
           <div>
-            <h3 className="text-base font-bold text-white flex items-center gap-2">
-              Geo-Tagged Grievance Helpdesk
-              <span className="text-[10px] font-mono text-blue-400 bg-blue-500/10 px-2 py-0.5 rounded border border-blue-500/20">
-                4-Stage Lifecycle
+            <h3 className="text-base font-bold text-slate-100 flex items-center gap-2">
+              Facility Helpdesk
+              <span className="text-[10px] font-mono text-blue-400 bg-[#131720] px-2 py-0.5 rounded border border-[#2A3140]">
+                4-Stage Ticket Flow
               </span>
             </h3>
             <p className="text-xs text-slate-400">
-              Campus equipment faults auto-inherit Cartesian room coordinates, reducing dispatch latency by 70%
+              Location-tagged room and equipment faults linked to campus floor coordinates
             </p>
           </div>
         </div>
 
         <button
           onClick={() => setShowNewModal(true)}
-          className="flex items-center gap-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 px-3.5 py-2 text-xs font-bold text-white shadow-md shadow-blue-600/25 transition active:scale-95"
+          className="min-h-[40px] flex items-center gap-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 px-3.5 py-2 text-xs font-semibold text-white transition"
         >
           <Plus className="h-4 w-4" />
           Report Classroom / Lab Fault

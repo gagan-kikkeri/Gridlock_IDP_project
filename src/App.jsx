@@ -58,7 +58,12 @@ import {
   User,
   Activity,
   LogOut,
-  LogIn
+  LogIn,
+  LayoutGrid,
+  Lock,
+  GraduationCap,
+  Users,
+  Wrench
 } from 'lucide-react';
 
 const PROTECTED_AUTH_NOTICE =
@@ -215,6 +220,7 @@ export default function App() {
   };
 
   const handleSelectDrawer = (drawerId) => {
+    setMobileSheet('none');
     if (drawerId === 'none') {
       setActiveDrawer('none');
       return;
@@ -227,6 +233,7 @@ export default function App() {
   };
 
   const handleOpenAiCopilot = () => {
+    setMobileSheet('none');
     if (!currentUser) {
       openLoginModal(PROTECTED_AUTH_NOTICE, { type: 'copilot' });
       return;
@@ -273,6 +280,7 @@ export default function App() {
     setCurrentUser(null);
     setUserRole('student');
     setActiveDrawer('none');
+    setMobileSheet('none');
     setIsCopilotOpen(false);
     setShowLoginModal(false);
     setPendingAction(null);
@@ -334,6 +342,8 @@ export default function App() {
   const [isSosOpen, setIsSosOpen] = useState(false);
   const [isSosActive, setIsSosActive] = useState(false);
   const [isCopilotOpen, setIsCopilotOpen] = useState(false);
+  const [mobileSheet, setMobileSheet] = useState('none'); // 'none' | 'navigate' | 'metrics' | 'tools' | 'profile'
+  const [expandDirectionsTrigger, setExpandDirectionsTrigger] = useState(0);
   const [notification, setNotification] = useState(null);
   const [errorToast, setErrorToast] = useState(null);
 
@@ -730,26 +740,26 @@ export default function App() {
     : 'GS';
 
   return (
-    <div className="h-screen w-screen overflow-hidden bg-[#070b13] text-slate-100 flex flex-col font-sans select-none antialiased">
+    <div className="h-[100dvh] w-screen overflow-hidden bg-[#0E1116] text-slate-100 flex flex-col font-sans select-none antialiased">
       {/* Toast Notifications */}
       {notification && (
-        <div className="fixed top-14 right-6 z-50 max-w-md animate-bounce pointer-events-none">
-          <div className="rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white shadow-2xl flex items-center gap-2 border border-blue-400">
-            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-300" />
+        <div className="fixed top-14 right-4 left-4 sm:left-auto sm:right-6 z-50 sm:max-w-md pointer-events-none">
+          <div className="rounded-xl bg-[#181C24] px-4 py-2.5 text-xs font-semibold text-slate-100 shadow-xl flex items-center gap-2 border border-blue-500/60">
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
             <span>{notification}</span>
           </div>
         </div>
       )}
 
       {errorToast && (
-        <div className="fixed top-28 right-6 z-50 max-w-md">
-          <div className="rounded-xl bg-rose-600 px-4 py-2.5 text-xs font-semibold text-white shadow-2xl flex items-center gap-2 border border-rose-400">
-            <AlertTriangle className="h-4 w-4 shrink-0 text-amber-200" />
-            <span>{errorToast}</span>
+        <div className="fixed top-28 right-4 left-4 sm:left-auto sm:right-6 z-50 sm:max-w-md">
+          <div className="rounded-xl bg-[#181C24] px-4 py-2.5 text-xs font-semibold text-red-200 shadow-xl flex items-center gap-2 border border-red-500/60">
+            <AlertTriangle className="h-4 w-4 shrink-0 text-red-400" />
+            <span className="flex-1">{errorToast}</span>
             <button
               type="button"
               onClick={() => setErrorToast(null)}
-              className="ml-2 text-rose-100 hover:text-white font-bold"
+              className="ml-2 text-slate-300 hover:text-white font-bold"
             >
               ✕
             </button>
@@ -757,64 +767,64 @@ export default function App() {
         </div>
       )}
 
-      {/* Sleek Top Spatial Status Bar (Height: 48px) */}
-      <header className="h-12 w-full border-b border-slate-800/80 bg-slate-950/90 backdrop-blur-md px-4 flex items-center justify-between shrink-0 z-40">
+      {/* Desktop Top Status Bar (Hidden on < lg for full-screen mobile map) */}
+      <header className="hidden lg:flex h-12 w-full border-b border-[#2A3140] bg-[#131720] px-4 items-center justify-between shrink-0 z-40">
         {/* Brand identity */}
         <div className="flex items-center gap-3">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-tr from-cyan-600 to-blue-600 text-white shadow-md shadow-cyan-500/25 ring-1 ring-white/20">
-            <Compass className="h-4 w-4 animate-spin-slow" />
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-600 text-white">
+            <Compass className="h-4 w-4" />
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="font-extrabold text-sm tracking-tight text-white">
+            <span className="font-bold text-sm tracking-tight text-slate-100">
               GRIDLOCK
             </span>
-            <span className="rounded bg-cyan-500/10 border border-cyan-500/30 px-1.5 py-0.5 text-[10px] font-mono font-bold text-cyan-400">
-              SPATIAL COCKPIT
+            <span className="rounded bg-[#1E232E] border border-[#2A3140] px-2 py-0.5 text-[10px] font-medium text-slate-300">
+              Campus Navigator
             </span>
-            <span className="hidden md:inline text-slate-500 text-xs">•</span>
-            <span className="hidden md:inline text-slate-400 text-xs font-medium">
-              BMSIT CSE Apex Complex
+            <span className="text-slate-600 text-xs">•</span>
+            <span className="text-slate-400 text-xs font-medium">
+              BMSIT CSE Apex Block
             </span>
             {dbConnected && (
-              <span className="hidden xl:inline-flex items-center gap-1 rounded bg-emerald-500/10 border border-emerald-500/30 px-1.5 py-0.5 text-[10px] font-mono font-bold text-emerald-400">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>
-                MONGODB SYNC
+              <span className="hidden xl:inline-flex items-center gap-1.5 rounded bg-[#1E232E] border border-[#2A3140] px-2 py-0.5 text-[10px] font-medium text-emerald-400">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                Live
               </span>
             )}
           </div>
         </div>
 
-        {/* Center Live Telemetry Strip */}
-        <div className="hidden lg:flex items-center gap-3 bg-slate-900/80 border border-slate-800 rounded-full px-3 py-1 text-xs">
+        {/* Center Live Route Strip */}
+        <div className="flex items-center gap-3 bg-[#181C24] border border-[#2A3140] rounded-full px-3.5 py-1 text-xs">
           {activeRoute ? (
-            <div className="flex items-center gap-2 text-cyan-300">
-              <Navigation className="h-3.5 w-3.5 text-cyan-400 animate-pulse" />
+            <div className="flex items-center gap-2 text-slate-200">
+              <Navigation className="h-3.5 w-3.5 text-blue-400" />
               <span className="font-medium text-[11px]">
-                Route: <strong className="text-white">{nodes[startNodeId]?.label || startNodeId}</strong> → <strong className="text-white">{nodes[targetNodeId]?.label || targetNodeId}</strong>
+                <strong className="text-white">{nodes[startNodeId]?.label || startNodeId}</strong> → <strong className="text-white">{nodes[targetNodeId]?.label || targetNodeId}</strong>
               </span>
-              <span className="text-slate-500 font-mono">|</span>
-              <span className="font-mono text-emerald-400 font-bold text-[11px]">
+              <span className="text-slate-600 font-mono">|</span>
+              <span className="font-mono text-emerald-400 font-semibold text-[11px]">
                 {activeRoute.totalDistance}m ({activeRoute.estimatedSeconds}s)
               </span>
               {isAccessibleMode && (
-                <span className="rounded bg-purple-500/20 text-purple-300 px-1.5 py-0.2 text-[10px] font-semibold border border-purple-500/40">
-                  ♿ Elevator 1 Only
+                <span className="rounded bg-blue-600/20 text-blue-300 px-1.5 py-0.5 text-[10px] font-semibold border border-blue-500/40">
+                  Step-Free
                 </span>
               )}
             </div>
           ) : (
-            <div className="flex items-center gap-2 text-slate-400 text-[11px]">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-              <span>A* Dijkstra &lt;180ms Engine Ready</span>
+            <div className="flex items-center gap-2 text-slate-300 text-[11px]">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+              <span>Live Map Ready</span>
               <span className="text-slate-600">•</span>
-              <span>Cartesian Mesh {Object.keys(nodes).length} Nodes Online</span>
+              <span className="font-mono text-slate-400">{Object.keys(nodes).length} Map Points Active</span>
               {activeHazardCount > 0 && (
                 <>
                   <span className="text-slate-600">•</span>
-                  <span className="text-amber-400 font-semibold flex items-center gap-1">
+                  <span className="text-amber-400 font-medium flex items-center gap-1">
                     <AlertTriangle className="w-3 h-3" />
-                    {activeHazardCount} Wet Floor Detours
+                    {activeHazardCount} Wet-Floor Detours
                   </span>
                 </>
               )}
@@ -822,43 +832,39 @@ export default function App() {
           )}
         </div>
 
-        {/* Right Tools & Active Persona Pill */}
+        {/* Right Tools & Auth Pill */}
         <div className="flex items-center gap-2">
-          {/* Accessible No-Stairs Mode Toggle */}
           <button
             onClick={() => setIsAccessibleMode(prev => !prev)}
-            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold transition ${
+            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold transition border ${
               isAccessibleMode
-                ? 'bg-purple-600 text-white shadow-md shadow-purple-500/30 border border-purple-400/50'
-                : 'bg-slate-900 text-slate-400 hover:text-white border border-slate-800'
+                ? 'bg-blue-600 text-white border-blue-500'
+                : 'bg-[#1E232E] text-slate-300 hover:text-white border-[#2A3140]'
             }`}
-            title="Toggle ♿ Stair-Free Accessibility Mode"
+            title="Toggle Step-Free Accessibility Mode"
           >
             <Accessibility className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline text-[11px]">♿ No-Stairs</span>
+            <span className="text-[11px]">Step-Free</span>
           </button>
 
-          {/* Quick Scan QR Anchor */}
           <button
             onClick={() => setIsScannerOpen(true)}
-            className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-600/20 text-blue-300 hover:bg-blue-600 hover:text-white border border-blue-500/30 text-xs font-semibold transition"
-            title="Scan Physical QR Anchor"
+            className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#1E232E] text-blue-300 hover:bg-blue-600 hover:text-white border border-[#2A3140] text-xs font-semibold transition"
+            title="Scan QR Waypoint"
           >
             <QrCode className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline text-[11px]">Scan QR</span>
+            <span className="text-[11px]">Scan QR</span>
           </button>
 
-          {/* Quick Emergency SOS */}
           <button
             onClick={() => setIsSosOpen(true)}
-            className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-red-600/20 text-red-300 hover:bg-red-600 hover:text-white border border-red-500/30 text-xs font-semibold transition"
-            title="Emergency Evacuation Egress"
+            className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#1E232E] text-red-400 hover:bg-red-600 hover:text-white border border-red-500/40 text-xs font-semibold transition"
+            title="Emergency Exit Routing"
           >
-            <ShieldAlert className="w-3.5 h-3.5 text-red-400" />
-            <span className="hidden sm:inline text-[11px]">SOS</span>
+            <ShieldAlert className="w-3.5 h-3.5" />
+            <span className="text-[11px]">SOS</span>
           </button>
 
-          {/* Role Pill / Active User or Guest Sign In */}
           {isAuthenticated ? (
             <>
               <button
@@ -867,10 +873,10 @@ export default function App() {
                   const roles = ['student', 'faculty', 'hod', 'janitorial', 'admin'];
                   const nextRole = roles[(roles.indexOf(userRole) + 1) % roles.length];
                   setUserRole(nextRole);
-                  setNotification(`Previewing persona: ${nextRole.toUpperCase()}`);
+                  setNotification(`Previewing role: ${nextRole.toUpperCase()}`);
                 }}
-                className={`flex items-center gap-2 pl-2 pr-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 transition text-xs ${
-                  canSwitchRoles ? 'hover:bg-slate-800 cursor-pointer' : 'cursor-default'
+                className={`flex items-center gap-2 pl-2 pr-2.5 py-1 rounded-lg bg-[#1E232E] border border-[#2A3140] transition text-xs ${
+                  canSwitchRoles ? 'hover:border-slate-500 cursor-pointer' : 'cursor-default'
                 }`}
                 title={
                   canSwitchRoles
@@ -878,34 +884,33 @@ export default function App() {
                     : `${activeDisplayName} (${currentUser.identifier})`
                 }
               >
-                <div className="w-5 h-5 rounded-md bg-gradient-to-tr from-cyan-600 to-blue-600 flex items-center justify-center text-[10px] font-black text-white">
+                <div className="w-5 h-5 rounded-md bg-blue-600 flex items-center justify-center text-[10px] font-bold text-white">
                   {activeInitials}
                 </div>
-                <div className="text-left hidden sm:block">
-                  <div className="text-[10px] font-bold text-white leading-tight">
+                <div className="text-left">
+                  <div className="text-[10px] font-semibold text-slate-100 leading-tight">
                     {activeDisplayName}
                   </div>
-                  <div className="text-[9px] text-slate-400 leading-tight">
+                  <div className="text-[9px] font-mono text-slate-400 leading-tight">
                     {userRole.toUpperCase()}
                   </div>
                 </div>
               </button>
 
-              {/* Sign Out Button */}
               <button
                 onClick={handleLogout}
-                className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-900 text-slate-300 hover:bg-red-600/20 hover:text-red-300 border border-slate-800 hover:border-red-500/40 text-xs font-semibold transition"
+                className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#1E232E] text-slate-300 hover:bg-red-600/20 hover:text-red-300 border border-[#2A3140] hover:border-red-500/40 text-xs font-semibold transition"
                 title="Sign Out"
               >
                 <LogOut className="w-3.5 h-3.5" />
-                <span className="hidden md:inline text-[11px]">Logout</span>
+                <span className="text-[11px]">Logout</span>
               </button>
             </>
           ) : (
             <button
               onClick={() => openLoginModal('', null)}
-              className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white border border-cyan-400/50 text-xs font-bold shadow-md shadow-cyan-500/20 transition"
-              title="Sign in to access ERP, Cabin Radar, Helpdesk & AI Copilot"
+              className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold transition"
+              title="Sign in to access ERP, Cabin Radar, Helpdesk & Assistant"
             >
               <LogIn className="w-3.5 h-3.5" />
               <span className="text-[11px]">{isAuthChecking ? 'Syncing...' : 'Sign In'}</span>
@@ -914,8 +919,8 @@ export default function App() {
         </div>
       </header>
 
-      {/* Main Spatial Stage Cockpit Layout */}
-      <div className="flex-1 flex overflow-hidden relative">
+      {/* Main Spatial Workspace (Desktop 4-Panel | Mobile Full-Screen Map + Bottom Bar) */}
+      <div className="flex-1 flex overflow-hidden relative pb-16 lg:pb-0">
         {/* 1. Left Nav Rail (64px) */}
         <NavRail
           currentRole={userRole}
@@ -937,9 +942,10 @@ export default function App() {
           onOpenAiCopilot={handleOpenAiCopilot}
         />
 
-        {/* 2. Left Floating HUD Panel (340px) */}
+        {/* 2. Left Navigator Panel (Desktop Sidebar / Mobile Bottom Sheet) */}
         <LeftHudPanel
           currentRole={userRole}
+          isAuthenticated={isAuthenticated}
           activeFloor={activeFloor}
           onFloorChange={setActiveFloor}
           startNodeId={startNodeId}
@@ -954,9 +960,12 @@ export default function App() {
           nodes={nodes}
           onOpenScanner={() => setIsScannerOpen(true)}
           lastScannedNodeId={lastScannedNodeId}
+          isMobileSheetOpen={mobileSheet === 'navigate'}
+          onCloseMobileSheet={() => setMobileSheet('none')}
+          expandDirectionsTrigger={expandDirectionsTrigger}
         />
 
-        {/* 3. Center Interactive 3D Digital Twin Map Viewport */}
+        {/* 3. Center Interactive Architectural Map Viewport */}
         <div className="flex-1 h-full relative overflow-hidden flex flex-col">
           <IsometricBuildingMap
             activeFloor={activeFloor}
@@ -971,10 +980,16 @@ export default function App() {
             nodes={nodes}
             edges={edges}
             mapLayers={mapLayers}
+            onOpenMobileSearch={() => setMobileSheet('navigate')}
+            onOpenScanner={() => setIsScannerOpen(true)}
+            onTriggerSos={() => setIsSosOpen(true)}
+            hasMobileMiniBar={Boolean(
+              activeRoute?.success && mobileSheet === 'none' && activeDrawer === 'none'
+            )}
           />
         </div>
 
-        {/* 4. Right Telemetry HUD / Slide-over Module Drawer */}
+        {/* 4. Right Building Info / Slide-over Module Drawer */}
         <RightHudPanel
           currentRole={userRole}
           isAuthenticated={isAuthenticated}
@@ -989,6 +1004,8 @@ export default function App() {
           onNavigateToNode={handleNavigateToNode}
           studentErp={activeStudentErp}
           timetable={TIMETABLE_SCHEDULE}
+          isMobileSheetOpen={mobileSheet === 'metrics'}
+          onCloseMobileSheet={() => setMobileSheet('none')}
         >
           {/* Module Drawer Content (Protected: Authenticated Users Only) */}
           {isAuthenticated && activeDrawer === 'erp' && (
@@ -1064,43 +1081,335 @@ export default function App() {
         </RightHudPanel>
       </div>
 
-      {/* Universal Campus AI Copilot Assistant (Gated by Login) */}
-      <CampusAiCopilot
-        isOpen={isAuthenticated && isCopilotOpen}
-        onOpenChange={(open) => {
-          if (open && !currentUser) {
-            openLoginModal(PROTECTED_AUTH_NOTICE, { type: 'copilot' });
-            return;
-          }
-          setIsCopilotOpen(open);
-        }}
-        userRole={userRole}
-        studentErp={activeStudentErp}
-        facultyRoster={facultyList}
-        facultyClassRoster={students}
-        appointments={appointments}
-        hazardMap={hazardMap}
-        nodes={nodes}
-        edges={edges}
-        isAccessibleMode={isAccessibleMode}
-        mobilityProfile={mobilityProfile}
-        onNavigate={(start, target, accessible) => {
-          if (start) setStartNodeId(start);
-          if (target) setTargetNodeId(target);
-          if (accessible !== undefined) setIsAccessibleMode(accessible);
-          const targetNode = nodes[target];
-          if (targetNode) setActiveFloor(targetNode.floor);
-          setActiveDrawer('none');
-          setNotification(`📍 Route loaded: ${nodes[start]?.label || 'Start'} to ${nodes[target]?.label || 'Destination'}`);
-        }}
-        onSetTab={(tab) => {
-          if (tab === 'wayfinding') setActiveDrawer('none');
-          else if (tab === 'admin_studio') handleSelectDrawer('admin');
-          else handleSelectDrawer(tab);
-        }}
-        onUpdateMobilityProfile={handleUpdateMobilityProfile}
-        onToggleAccessibleMode={() => setIsAccessibleMode(prev => !prev)}
-      />
+      {/* MOBILE ACTIVE ROUTE MINI-BAR (< lg) */}
+      {activeRoute?.success && mobileSheet === 'none' && activeDrawer === 'none' && (
+        <button
+          type="button"
+          onClick={() => {
+            setExpandDirectionsTrigger((c) => c + 1);
+            setMobileSheet('navigate');
+          }}
+          className="lg:hidden fixed bottom-[72px] inset-x-3 z-20 min-h-[48px] rounded-xl bg-[#181C24] border border-[#2A3140] px-3.5 py-2 flex items-center justify-between gap-2 shadow-lg text-left"
+        >
+          <div className="min-w-0 flex-1">
+            <div className="text-xs font-semibold text-slate-100 truncate">
+              {nodes[startNodeId]?.label || startNodeId} → {nodes[targetNodeId]?.label || targetNodeId}
+            </div>
+            <div className="text-[11px] font-mono text-slate-400">
+              {activeRoute.totalDistance}m • {Math.floor(activeRoute.estimatedSeconds / 60)}m{' '}
+              {activeRoute.estimatedSeconds % 60}s • {activeRoute.directions?.length || 0} steps
+            </div>
+          </div>
+          <span className="shrink-0 text-[11px] font-semibold text-blue-400 flex items-center gap-0.5">
+            Steps <ChevronRight className="w-3.5 h-3.5" />
+          </span>
+        </button>
+      )}
+
+      {/* MOBILE TOOLS SHEET (< lg) */}
+      {mobileSheet === 'tools' && (
+        <>
+          <div
+            className="lg:hidden fixed inset-0 z-30 bg-black/55"
+            onClick={() => setMobileSheet('none')}
+          />
+          <div className="lg:hidden fixed inset-x-0 bottom-16 z-40 rounded-t-2xl bg-[#181C24] border-t border-x border-[#2A3140] p-4 space-y-3 shadow-2xl">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-sm font-bold text-slate-100">Campus Tools</h3>
+                <p className="text-[11px] text-slate-400">
+                  {isAuthenticated
+                    ? 'Select a module to open'
+                    : 'Sign in required to access campus modules'}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setMobileSheet('none')}
+                className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-lg bg-[#1E232E] border border-[#2A3140] text-slate-300"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5">
+              {[
+                { id: 'erp', label: 'Campus ERP', desc: 'Academics, Fees & Pass', icon: GraduationCap },
+                ...(isAuthenticated && userRole === 'janitorial'
+                  ? []
+                  : [{ id: 'cabin', label: 'Cabin Radar', desc: 'Faculty Availability', icon: Users }]),
+                { id: 'grievance', label: 'Helpdesk', desc: 'Maintenance Tickets', icon: Wrench },
+                { id: 'janitorial', label: 'Cleaning Log', desc: 'Wet-Floor Detours', icon: AlertTriangle },
+                ...(!isAuthenticated || userRole === 'admin' || userRole === 'hod'
+                  ? [{ id: 'admin', label: 'Admin Studio', desc: 'QR & Map Tools', icon: Sparkles }]
+                  : [])
+              ].map((tool) => {
+                const Icon = tool.icon;
+                return (
+                  <button
+                    key={tool.id}
+                    type="button"
+                    onClick={() => handleSelectDrawer(tool.id)}
+                    className="min-h-[60px] p-3 rounded-xl bg-[#1E232E] border border-[#2A3140] hover:border-blue-500 text-left flex items-start justify-between gap-2 transition"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-100">
+                        <Icon className="w-4 h-4 text-blue-400 shrink-0" />
+                        <span className="truncate">{tool.label}</span>
+                      </div>
+                      <div className="text-[10px] text-slate-400 mt-1 truncate">{tool.desc}</div>
+                    </div>
+                    {!isAuthenticated && <Lock className="w-3.5 h-3.5 text-amber-500 shrink-0" />}
+                  </button>
+                );
+              })}
+
+              <button
+                type="button"
+                onClick={handleOpenAiCopilot}
+                className="min-h-[60px] p-3 rounded-xl bg-[#1E232E] border border-[#2A3140] hover:border-blue-500 text-left flex items-start justify-between gap-2 transition"
+              >
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-100">
+                    <Sparkles className="w-4 h-4 text-amber-400 shrink-0" />
+                    <span className="truncate">Campus Assistant</span>
+                  </div>
+                  <div className="text-[10px] text-slate-400 mt-1 truncate">Ask AI Copilot</div>
+                </div>
+                {!isAuthenticated && <Lock className="w-3.5 h-3.5 text-amber-500 shrink-0" />}
+              </button>
+            </div>
+          </div>
+        </>
+      )}
+
+      {/* MOBILE PROFILE / ACCOUNT SHEET (< lg, when signed in) */}
+      {mobileSheet === 'profile' && isAuthenticated && (
+        <>
+          <div
+            className="lg:hidden fixed inset-0 z-30 bg-black/55"
+            onClick={() => setMobileSheet('none')}
+          />
+          <div className="lg:hidden fixed inset-x-0 bottom-16 z-40 rounded-t-2xl bg-[#181C24] border-t border-x border-[#2A3140] p-4 space-y-3 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-[#2A3140] pb-3">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center text-xs font-bold text-white">
+                  {activeInitials}
+                </div>
+                <div>
+                  <div className="text-sm font-bold text-slate-100">{activeDisplayName}</div>
+                  <div className="text-[11px] font-mono text-slate-400">
+                    {currentUser.identifier} • {userRole.toUpperCase()}
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setMobileSheet('none')}
+                className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-lg bg-[#1E232E] border border-[#2A3140] text-slate-300"
+              >
+                ✕
+              </button>
+            </div>
+
+            {canSwitchRoles && (
+              <div className="space-y-1.5">
+                <div className="text-[11px] font-medium text-slate-400">Preview Role (Admin)</div>
+                <div className="flex flex-wrap gap-1.5">
+                  {['student', 'faculty', 'hod', 'janitorial', 'admin'].map((r) => (
+                    <button
+                      key={r}
+                      type="button"
+                      onClick={() => {
+                        setUserRole(r);
+                        setNotification(`Previewing role: ${r.toUpperCase()}`);
+                      }}
+                      className={`min-h-[36px] px-3 rounded-lg text-xs font-semibold uppercase ${
+                        userRole === r
+                          ? 'bg-blue-600 text-white'
+                          : 'bg-[#1E232E] border border-[#2A3140] text-slate-300'
+                      }`}
+                    >
+                      {r}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="w-full min-h-[44px] rounded-xl bg-red-600/15 border border-red-500/40 text-red-300 font-semibold text-xs flex items-center justify-center gap-2"
+            >
+              <LogOut className="w-4 h-4" />
+              <span>Sign Out</span>
+            </button>
+          </div>
+        </>
+      )}
+
+      {/* MOBILE BOTTOM NAVIGATION BAR (< lg) */}
+      <nav className="lg:hidden fixed inset-x-0 bottom-0 z-40 bg-[#131720] border-t border-[#2A3140] pb-safe">
+        <div className="grid grid-cols-5 h-16">
+          <button
+            type="button"
+            onClick={() => {
+              setMobileSheet('none');
+              setActiveDrawer('none');
+            }}
+            className={`min-h-[44px] flex flex-col items-center justify-center gap-1 text-[10px] font-semibold transition ${
+              mobileSheet === 'none' && activeDrawer === 'none'
+                ? 'text-blue-400'
+                : 'text-slate-400 hover:text-slate-200'
+            }`}
+          >
+            <Navigation className="w-4 h-4" />
+            <span>Map</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setActiveDrawer('none');
+              setMobileSheet((prev) => (prev === 'navigate' ? 'none' : 'navigate'));
+            }}
+            className={`min-h-[44px] flex flex-col items-center justify-center gap-1 text-[10px] font-semibold transition ${
+              mobileSheet === 'navigate' ? 'text-blue-400' : 'text-slate-400 hover:text-slate-200'
+            }`}
+          >
+            <Compass className="w-4 h-4" />
+            <span>Navigate</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setActiveDrawer('none');
+              setMobileSheet((prev) => (prev === 'metrics' ? 'none' : 'metrics'));
+            }}
+            className={`min-h-[44px] flex flex-col items-center justify-center gap-1 text-[10px] font-semibold transition ${
+              mobileSheet === 'metrics' ? 'text-blue-400' : 'text-slate-400 hover:text-slate-200'
+            }`}
+          >
+            <Activity className="w-4 h-4" />
+            <span>Metrics</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setMobileSheet((prev) => (prev === 'tools' ? 'none' : 'tools'));
+            }}
+            className={`min-h-[44px] flex flex-col items-center justify-center gap-1 text-[10px] font-semibold transition ${
+              mobileSheet === 'tools' || activeDrawer !== 'none'
+                ? 'text-blue-400'
+                : 'text-slate-400 hover:text-slate-200'
+            }`}
+          >
+            <LayoutGrid className="w-4 h-4" />
+            <span>Tools</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              if (!isAuthenticated) {
+                setMobileSheet('none');
+                openLoginModal('', null);
+              } else {
+                setMobileSheet((prev) => (prev === 'profile' ? 'none' : 'profile'));
+              }
+            }}
+            className={`min-h-[44px] flex flex-col items-center justify-center gap-1 text-[10px] font-semibold transition ${
+              mobileSheet === 'profile'
+                ? 'text-blue-400'
+                : !isAuthenticated
+                ? 'text-blue-400'
+                : 'text-slate-400 hover:text-slate-200'
+            }`}
+          >
+            {isAuthenticated ? <User className="w-4 h-4" /> : <LogIn className="w-4 h-4" />}
+            <span>{isAuthenticated ? 'Profile' : 'Sign In'}</span>
+          </button>
+        </div>
+      </nav>
+
+      {/* Universal Campus AI Copilot Assistant (Hidden launcher on mobile since accessible via Tools; Gated by Login) */}
+      <div className="hidden lg:block">
+        <CampusAiCopilot
+          isOpen={isAuthenticated && isCopilotOpen}
+          onOpenChange={(open) => {
+            if (open && !currentUser) {
+              openLoginModal(PROTECTED_AUTH_NOTICE, { type: 'copilot' });
+              return;
+            }
+            setIsCopilotOpen(open);
+          }}
+          userRole={userRole}
+          studentErp={activeStudentErp}
+          facultyRoster={facultyList}
+          facultyClassRoster={students}
+          appointments={appointments}
+          hazardMap={hazardMap}
+          nodes={nodes}
+          edges={edges}
+          isAccessibleMode={isAccessibleMode}
+          mobilityProfile={mobilityProfile}
+          onNavigate={(start, target, accessible) => {
+            if (start) setStartNodeId(start);
+            if (target) setTargetNodeId(target);
+            if (accessible !== undefined) setIsAccessibleMode(accessible);
+            const targetNode = nodes[target];
+            if (targetNode) setActiveFloor(targetNode.floor);
+            setActiveDrawer('none');
+            setNotification(`📍 Route loaded: ${nodes[start]?.label || 'Start'} to ${nodes[target]?.label || 'Destination'}`);
+          }}
+          onSetTab={(tab) => {
+            if (tab === 'wayfinding') setActiveDrawer('none');
+            else if (tab === 'admin_studio') handleSelectDrawer('admin');
+            else handleSelectDrawer(tab);
+          }}
+          onUpdateMobilityProfile={handleUpdateMobilityProfile}
+          onToggleAccessibleMode={() => setIsAccessibleMode(prev => !prev)}
+        />
+      </div>
+      {isAuthenticated && isCopilotOpen && (
+        <div className="lg:hidden">
+          <CampusAiCopilot
+            isOpen={isCopilotOpen}
+            onOpenChange={setIsCopilotOpen}
+            userRole={userRole}
+            studentErp={activeStudentErp}
+            facultyRoster={facultyList}
+            facultyClassRoster={students}
+            appointments={appointments}
+            hazardMap={hazardMap}
+            nodes={nodes}
+            edges={edges}
+            isAccessibleMode={isAccessibleMode}
+            mobilityProfile={mobilityProfile}
+            onNavigate={(start, target, accessible) => {
+              if (start) setStartNodeId(start);
+              if (target) setTargetNodeId(target);
+              if (accessible !== undefined) setIsAccessibleMode(accessible);
+              const targetNode = nodes[target];
+              if (targetNode) setActiveFloor(targetNode.floor);
+              setActiveDrawer('none');
+              setIsCopilotOpen(false);
+              setNotification(`📍 Route loaded: ${nodes[start]?.label || 'Start'} to ${nodes[target]?.label || 'Destination'}`);
+            }}
+            onSetTab={(tab) => {
+              setIsCopilotOpen(false);
+              if (tab === 'wayfinding') setActiveDrawer('none');
+              else if (tab === 'admin_studio') handleSelectDrawer('admin');
+              else handleSelectDrawer(tab);
+            }}
+            onUpdateMobilityProfile={handleUpdateMobilityProfile}
+            onToggleAccessibleMode={() => setIsAccessibleMode(prev => !prev)}
+          />
+        </div>
+      )}
 
       {/* QR Micro-Location Scanner Modal */}
       <QRScannerModal

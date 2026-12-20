@@ -175,42 +175,42 @@ export default function LoginPage({
           </button>
         )}
         {/* Left: Login Form */}
-        <div className="lg:col-span-7 rounded-2xl border border-slate-800/90 bg-slate-950/90 backdrop-blur-2xl p-6 sm:p-8 shadow-2xl flex flex-col justify-between">
+        <div className="lg:col-span-7 rounded-2xl border border-[#2A3140] bg-[#181C24] p-6 sm:p-8 shadow-2xl flex flex-col justify-between">
           <div>
             {/* Brand Header */}
             <div className="flex items-center justify-between gap-3 mb-6">
               <div className="flex items-center gap-3">
-                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-tr from-cyan-600 to-blue-600 text-white shadow-lg shadow-cyan-500/25 ring-1 ring-white/20">
-                  <Compass className="h-6 w-6 animate-spin-slow" />
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600 text-white">
+                  <Compass className="h-5 w-5" />
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
-                    <h1 className="text-xl font-extrabold tracking-tight text-white">GRIDLOCK</h1>
-                    <span className="rounded bg-cyan-500/10 border border-cyan-500/30 px-2 py-0.5 text-[10px] font-mono font-bold text-cyan-400">
-                      SPATIAL COCKPIT
+                    <h1 className="text-xl font-bold tracking-tight text-slate-100">GRIDLOCK</h1>
+                    <span className="rounded bg-[#1E232E] border border-[#2A3140] px-2 py-0.5 text-[10px] font-medium text-slate-300">
+                      Campus Navigator
                     </span>
                   </div>
                   <p className="text-xs text-slate-400 mt-0.5">
-                    BMSIT CSE Academic Complex • Wayfinding & ERP Portal
+                    BMSIT CSE Academic Complex • Campus Operations
                   </p>
                 </div>
               </div>
 
               <span
-                className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-mono font-bold border ${
+                className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-mono font-semibold border ${
                   dbConnected
-                    ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400'
-                    : 'bg-amber-500/10 border-amber-500/30 text-amber-300'
+                    ? 'bg-[#1E232E] border-[#2A3140] text-emerald-400'
+                    : 'bg-[#1E232E] border-[#2A3140] text-amber-400'
                 }`}
               >
-                <span className={`h-1.5 w-1.5 rounded-full ${dbConnected ? 'bg-emerald-400' : 'bg-amber-400'}`} />
-                {dbConnected ? 'ATLAS ONLINE' : 'CONNECTING'}
+                <span className={`h-1.5 w-1.5 rounded-full ${dbConnected ? 'bg-emerald-500' : 'bg-amber-500'}`} />
+                {dbConnected ? 'Synced' : 'Connecting'}
               </span>
             </div>
 
             {noticeMessage && (
-              <div className="mb-4 flex items-start gap-2.5 rounded-xl border border-cyan-500/40 bg-cyan-500/10 px-3.5 py-2.5 text-xs text-cyan-200">
-                <Lock className="h-4 w-4 shrink-0 text-cyan-400 mt-0.5" />
+              <div className="mb-4 flex items-start gap-2.5 rounded-xl border border-blue-500/40 bg-blue-600/10 px-3.5 py-2.5 text-xs text-blue-200">
+                <Lock className="h-4 w-4 shrink-0 text-blue-400 mt-0.5" />
                 <span>{noticeMessage}</span>
               </div>
             )}
@@ -276,7 +276,7 @@ export default function LoginPage({
               <button
                 type="submit"
                 disabled={isLoading}
-                className="w-full flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 disabled:opacity-50 py-2.5 px-4 text-sm font-bold text-white shadow-lg shadow-cyan-600/25 transition active:scale-[0.99]"
+                className="w-full min-h-[44px] flex items-center justify-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:opacity-50 py-2.5 px-4 text-sm font-semibold text-white transition"
               >
                 {isLoading ? (
                   <>
@@ -285,7 +285,7 @@ export default function LoginPage({
                   </>
                 ) : (
                   <>
-                    <span>Sign In to Cockpit</span>
+                    <span>Sign In</span>
                     <ArrowRight className="h-4 w-4" />
                   </>
                 )}
@@ -293,23 +293,23 @@ export default function LoginPage({
             </form>
           </div>
 
-          <div className="mt-6 pt-4 border-t border-slate-800/80 flex items-center justify-between text-[11px] text-slate-500">
+          <div className="mt-6 pt-4 border-t border-[#2A3140] flex items-center justify-between text-[11px] text-slate-400">
             <span className="flex items-center gap-1.5">
               <Sparkles className="h-3.5 w-3.5 text-amber-400" />
-              Gemini AI Copilot & MongoDB Auth Enabled
+              Role-Based Access & Live Campus Data
             </span>
-            <span className="font-mono">RBAC v2.0</span>
+            <span className="font-mono">v2.0</span>
           </div>
         </div>
 
         {/* Right: Quick Role Access */}
-        <div className="lg:col-span-5 rounded-2xl border border-slate-800/90 bg-slate-900/75 backdrop-blur-2xl p-6 shadow-2xl flex flex-col justify-between">
+        <div className="lg:col-span-5 rounded-2xl border border-[#2A3140] bg-[#181C24] p-6 shadow-2xl flex flex-col justify-between">
           <div>
-            <div className="text-[10px] font-mono uppercase tracking-wider text-cyan-400 font-bold mb-1">
-              Quick Campus Access
+            <div className="text-[11px] font-medium text-blue-400 mb-1">
+              Demo Accounts
             </div>
-            <h3 className="text-sm font-extrabold text-white mb-1">
-              1-Click Role Sign-In
+            <h3 className="text-sm font-bold text-slate-100 mb-1">
+              Quick Role Access
             </h3>
             <p className="text-xs text-slate-400 mb-4">
               Select a seeded campus persona below, or sign in on the left with any student account created in Admin Studio.

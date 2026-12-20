@@ -89,9 +89,9 @@ export default function CabinRadar({
   // =========================================================================
   if (userRole === 'faculty' || userRole === 'hod') {
     return (
-      <div className="flex flex-col gap-5 rounded-2xl border border-blue-500/30 bg-slate-900/90 p-5 shadow-2xl">
+      <div className="flex flex-col gap-5 rounded-2xl border border-[#2A3140] bg-[#181C24] p-4 sm:p-5">
         {/* Header Banner */}
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-4">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#2A3140] pb-4">
           <div className="flex items-center gap-3">
             <span className="text-4xl">{activeFacultyMember.avatar}</span>
             <div>
@@ -293,17 +293,17 @@ export default function CabinRadar({
   const myApplications = appointments.filter(a => a.studentUsn === activeStudentUsn);
 
   return (
-    <div className="flex flex-col gap-5 rounded-2xl border border-slate-800 bg-slate-900/90 p-5 shadow-2xl">
+    <div className="flex flex-col gap-5 rounded-2xl border border-[#2A3140] bg-[#181C24] p-4 sm:p-5">
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#2A3140] pb-4">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-purple-600/20 text-purple-400">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600/15 border border-blue-500/30 text-blue-400">
             <Users className="h-5 w-5" />
           </div>
           <div>
-            <h3 className="text-base font-bold text-white flex items-center gap-2">
-              Faculty Cabin Occupancy Radar
-              <span className="flex h-2 w-2 rounded-full bg-emerald-400 animate-ping" />
+            <h3 className="text-base font-bold text-slate-100 flex items-center gap-2">
+              Faculty Cabin Availability
+              <span className="flex h-2 w-2 rounded-full bg-emerald-500" />
             </h3>
             <p className="text-xs text-slate-400">
               Live professor office presence • Book consultation appointments & eliminate hallway waiting

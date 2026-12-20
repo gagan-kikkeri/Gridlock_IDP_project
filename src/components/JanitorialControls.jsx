@@ -127,11 +127,11 @@ export default function JanitorialControls({
   const completedReports = cleaningReports.filter(r => r.status === 'Completed');
 
   return (
-    <div className="flex flex-col gap-6 rounded-2xl border border-amber-500/30 bg-slate-900/95 p-5 sm:p-6 shadow-2xl">
+    <div className="flex flex-col gap-6 rounded-2xl border border-[#2A3140] bg-[#181C24] p-4 sm:p-6">
       {/* Header Banner */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-4">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#2A3140] pb-4">
         <div className="flex items-center gap-3.5">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-500/20 text-2xl text-amber-400 border border-amber-500/30 shadow-lg shadow-amber-500/10">
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-600/15 text-xl text-amber-400 border border-amber-600/30">
             🧹
           </div>
           <div>
@@ -200,14 +200,14 @@ export default function JanitorialControls({
       )}
 
       {/* SECTION 1: UPLOAD CLEANING ACTIVITY FORM */}
-      <div className="rounded-2xl bg-slate-950/70 border border-amber-500/30 p-5 shadow-inner space-y-4">
-        <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-          <div className="flex items-center gap-2 text-sm font-bold text-white uppercase tracking-wider">
+      <div className="rounded-2xl bg-[#131720] border border-[#2A3140] p-4 sm:p-5 space-y-4">
+        <div className="flex items-center justify-between border-b border-[#2A3140] pb-3">
+          <div className="flex items-center gap-2 text-sm font-bold text-slate-100">
             <Upload className="h-4 w-4 text-amber-400" />
-            {isKn ? KANNADA_LABELS.uploadHeading : 'Upload New Cleaning Session & Block Route'}
+            {isKn ? KANNADA_LABELS.uploadHeading : 'Report Cleaning Zone & Block Corridor'}
           </div>
           <span className="text-[11px] text-slate-400 font-mono">
-            {isKn ? KANNADA_LABELS.autoDetour : 'Auto Detour Protocol'}
+            {isKn ? KANNADA_LABELS.autoDetour : 'Auto Detour'}
           </span>
         </div>
 

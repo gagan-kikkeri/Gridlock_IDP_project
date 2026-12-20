@@ -146,7 +146,7 @@ export default function ErpHub({
   // =========================================================================
   if (userRole === 'faculty') {
     return (
-      <div className="flex flex-col gap-5 rounded-2xl border border-blue-500/30 bg-slate-900/90 p-5 shadow-2xl">
+      <div className="flex flex-col gap-5 rounded-2xl border border-[#2A3140] bg-[#181C24] p-4 sm:p-5">
         {/* Faculty Header */}
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-4">
           <div className="flex items-center gap-3">
@@ -263,7 +263,7 @@ export default function ErpHub({
     const pendingPasses = gatePasses.filter(p => p.status === 'Pending');
 
     return (
-      <div className="flex flex-col gap-5 rounded-2xl border border-indigo-500/30 bg-slate-900/90 p-5 shadow-2xl">
+      <div className="flex flex-col gap-5 rounded-2xl border border-[#2A3140] bg-[#181C24] p-4 sm:p-5">
         {/* HOD Header */}
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-4">
           <div className="flex items-center gap-3">
@@ -364,7 +364,7 @@ export default function ErpHub({
   // =========================================================================
   if (userRole === 'janitorial') {
     return (
-      <div className="flex flex-col gap-5 rounded-2xl border border-amber-500/30 bg-slate-900/90 p-5 shadow-2xl">
+      <div className="flex flex-col gap-5 rounded-2xl border border-[#2A3140] bg-[#181C24] p-4 sm:p-5">
         <div className="flex items-center gap-3 border-b border-slate-800 pb-4">
           <span className="text-4xl">🧹</span>
           <div>
@@ -415,7 +415,7 @@ export default function ErpHub({
   // =========================================================================
   if (userRole === 'admin') {
     return (
-      <div className="flex flex-col gap-5 rounded-2xl border border-slate-700 bg-slate-900/90 p-5 shadow-2xl">
+      <div className="flex flex-col gap-5 rounded-2xl border border-[#2A3140] bg-[#181C24] p-4 sm:p-5">
         <div className="flex items-center gap-3 border-b border-slate-800 pb-4">
           <span className="text-4xl">⚙️</span>
           <div>
@@ -503,11 +503,11 @@ export default function ErpHub({
   // VIEW 5: STUDENT ERP VIEW (Default)
   // =========================================================================
   return (
-    <div className="flex flex-col gap-5 rounded-2xl border border-slate-800 bg-slate-900/90 p-5 shadow-2xl">
+    <div className="flex flex-col gap-5 rounded-2xl border border-[#2A3140] bg-[#181C24] p-4 sm:p-5">
       {/* Student Profile Quick Banner */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl bg-gradient-to-r from-blue-950/70 via-slate-900 to-indigo-950/60 p-4 border border-blue-500/20">
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl bg-[#1E232E] p-4 border border-[#2A3140]">
         <div className="flex items-center gap-3.5">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-xl font-black text-white shadow-lg ring-2 ring-white/10">
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-600 text-lg font-bold text-white">
             {studentInitials}
           </div>
           <div>
@@ -527,7 +527,7 @@ export default function ErpHub({
         </div>
 
         {/* Tab switcher */}
-        <div className="flex flex-wrap gap-1 rounded-lg bg-slate-950/80 p-1 border border-slate-800">
+        <div className="flex flex-wrap gap-1 rounded-lg bg-[#131720] p-1 border border-[#2A3140]">
           <button
             onClick={() => setActiveTab('academics')}
             className={`rounded-md px-3 py-1.5 text-xs font-semibold transition ${

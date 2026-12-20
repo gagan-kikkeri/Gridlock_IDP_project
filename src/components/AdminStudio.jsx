@@ -176,30 +176,30 @@ export default function AdminStudio({
   }, [selectedPrintNode?.qr]);
 
   return (
-    <div className="flex flex-col gap-6 rounded-2xl border border-slate-700 bg-slate-900/95 p-5 sm:p-6 shadow-2xl">
+    <div className="flex flex-col gap-6 rounded-2xl border border-[#2A3140] bg-[#181C24] p-4 sm:p-6">
       {/* Studio Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-4">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#2A3140] pb-4">
         <div className="flex items-center gap-3.5">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-tr from-purple-600 to-indigo-600 text-white shadow-lg shadow-purple-600/25">
-            <Cpu className="h-6 w-6" />
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-600 text-white">
+            <Cpu className="h-5 w-5" />
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h2 className="text-base font-extrabold text-white sm:text-lg">
-                ADMIN SPATIAL STUDIO & AI CONTROL HUB
+              <h2 className="text-base font-bold text-slate-100 sm:text-lg">
+                Admin Studio & Map Operations
               </h2>
-              <span className="rounded bg-purple-500/20 px-2 py-0.5 text-[10px] font-bold text-purple-300 border border-purple-500/30">
-                SUPERADMIN ROLE
+              <span className="rounded bg-[#1E232E] px-2 py-0.5 text-[10px] font-semibold text-blue-400 border border-[#2A3140]">
+                Operations Admin
               </span>
             </div>
             <p className="text-xs text-slate-400 mt-0.5">
-              Generate & print physical QR anchors • Improvise map topology • AI autonomous route synthesis
+              Student accounts, printable QR placards, floor corridor links, and route synthesis
             </p>
           </div>
         </div>
 
         {/* Studio Sub-Tab Switcher */}
-        <div className="flex flex-wrap gap-1 rounded-xl bg-slate-950 p-1 border border-slate-800">
+        <div className="flex flex-wrap gap-1 rounded-xl bg-[#131720] p-1 border border-[#2A3140]">
           <button
             onClick={() => setActiveSubTab('student_accounts')}
             className={`flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
