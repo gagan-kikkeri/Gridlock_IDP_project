@@ -689,11 +689,23 @@ app.patch('/api/library/:id/borrow', requireAuth, async (req, res) => {
 
 // Static SPA serving for single-server production deployments (e.g. Render)
 if (fs.existsSync(distPath)) {
-  app.use(express.static(distPath));
+  app.use(
+    express.static(distPath, {
+      setHeaders: (res, filePath) => {
+        if (filePath.endsWith('index.html')) {
+          res.setHeader('Cache-Control', 'no-cache');
+        }
+      }
+    })
+  );
   app.get('/{*splat}', (req, res) => {
     if (req.path.startsWith('/api')) {
       return res.status(404).json({ error: 'API endpoint not found' });
     }
+    if (req.path.startsWith('/assets/') || path.extname(req.path)) {
+      return res.status(404).send('Asset not found');
+    }
+    res.setHeader('Cache-Control', 'no-cache');
     return res.sendFile(path.join(distPath, 'index.html'));
   });
 }
