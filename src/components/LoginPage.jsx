@@ -13,7 +13,8 @@ import {
   Users,
   Wrench,
   Sparkles,
-  Loader2
+  Loader2,
+  X
 } from 'lucide-react';
 import { api, setAuthToken } from '../services/api.js';
 
@@ -65,7 +66,13 @@ const DEMO_ACCOUNTS = [
   }
 ];
 
-export default function LoginPage({ onLoginSuccess, dbConnected = true }) {
+export default function LoginPage({
+  onLoginSuccess,
+  dbConnected = true,
+  isModal = false,
+  onClose,
+  noticeMessage = ''
+}) {
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -136,14 +143,37 @@ export default function LoginPage({ onLoginSuccess, dbConnected = true }) {
   };
 
   return (
-    <div className="min-h-screen w-screen bg-[#070b13] text-slate-100 flex items-center justify-center p-4 sm:p-6 relative overflow-y-auto">
+    <div
+      className={
+        isModal
+          ? 'fixed inset-0 z-50 bg-black/80 backdrop-blur-md text-slate-100 flex items-center justify-center p-4 sm:p-6 overflow-y-auto'
+          : 'min-h-screen w-screen bg-[#070b13] text-slate-100 flex items-center justify-center p-4 sm:p-6 relative overflow-y-auto'
+      }
+      onClick={isModal ? () => onClose?.() : undefined}
+    >
       {/* Ambient spatial background glow */}
-      <div className="pointer-events-none fixed inset-0 overflow-hidden">
-        <div className="absolute -top-40 -left-40 h-96 w-96 rounded-full bg-cyan-600/15 blur-3xl" />
-        <div className="absolute -bottom-40 -right-40 h-96 w-96 rounded-full bg-purple-600/15 blur-3xl" />
-      </div>
+      {!isModal && (
+        <div className="pointer-events-none fixed inset-0 overflow-hidden">
+          <div className="absolute -top-40 -left-40 h-96 w-96 rounded-full bg-cyan-600/15 blur-3xl" />
+          <div className="absolute -bottom-40 -right-40 h-96 w-96 rounded-full bg-purple-600/15 blur-3xl" />
+        </div>
+      )}
 
-      <div className="relative z-10 w-full max-w-4xl grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+      <div
+        className="relative z-10 w-full max-w-4xl grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch my-auto"
+        onClick={isModal ? (e) => e.stopPropagation() : undefined}
+      >
+        {isModal && onClose && (
+          <button
+            type="button"
+            onClick={onClose}
+            className="lg:col-span-12 ml-auto inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900/95 hover:bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:text-white shadow-lg transition"
+            title="Return to public 3D map"
+          >
+            <X className="h-3.5 w-3.5" />
+            <span>Back to Public Map</span>
+          </button>
+        )}
         {/* Left: Login Form */}
         <div className="lg:col-span-7 rounded-2xl border border-slate-800/90 bg-slate-950/90 backdrop-blur-2xl p-6 sm:p-8 shadow-2xl flex flex-col justify-between">
           <div>
@@ -177,6 +207,13 @@ export default function LoginPage({ onLoginSuccess, dbConnected = true }) {
                 {dbConnected ? 'ATLAS ONLINE' : 'CONNECTING'}
               </span>
             </div>
+
+            {noticeMessage && (
+              <div className="mb-4 flex items-start gap-2.5 rounded-xl border border-cyan-500/40 bg-cyan-500/10 px-3.5 py-2.5 text-xs text-cyan-200">
+                <Lock className="h-4 w-4 shrink-0 text-cyan-400 mt-0.5" />
+                <span>{noticeMessage}</span>
+              </div>
+            )}
 
             <div className="mb-6">
               <h2 className="text-lg font-bold text-white">Sign in to your campus account</h2>

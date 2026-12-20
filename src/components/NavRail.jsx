@@ -13,7 +13,10 @@ import {
   ChevronRight,
   Settings,
   HelpCircle,
-  LogOut
+  LogOut,
+  LogIn,
+  Lock,
+  User
 } from 'lucide-react';
 
 export default function NavRail({
@@ -21,6 +24,7 @@ export default function NavRail({
   currentUser = null,
   canSwitchRoles = false,
   onRoleChange,
+  onOpenLogin,
   onLogout,
   activeDrawer = 'none', // 'none' (pure 3d map), 'erp', 'cabin', 'grievance', 'janitorial', 'admin'
   onSelectDrawer,
@@ -30,6 +34,7 @@ export default function NavRail({
   onToggleAccessibleMode,
   onOpenAiCopilot
 }) {
+  const isAuthenticated = Boolean(currentUser);
   const roles = [
     { id: 'student', label: 'Student', initials: 'GP', name: 'Gagan N Prasad', color: 'from-blue-600 to-indigo-600' },
     { id: 'faculty', label: 'Faculty', initials: 'RK', name: 'Prof. Rajesh K', color: 'from-indigo-600 to-purple-600' },
@@ -55,13 +60,13 @@ export default function NavRail({
   };
 
   const navItems = [
-    { id: 'none', label: '3D Spatial Map', icon: Navigation, desc: 'Real-time multi-floor isometric digital twin' },
-    { id: 'erp', label: 'Campus ERP', icon: GraduationCap, desc: 'CIE marks, timetable, fees, gate pass & library' },
-    { id: 'cabin', label: 'Cabin Radar', icon: Users, desc: 'Faculty presence & student consultations', hideForJanitor: true },
-    { id: 'grievance', label: 'Geo-Helpdesk', icon: Wrench, desc: 'Classroom & hardware maintenance reports' },
-    { id: 'janitorial', label: 'Cleaning Log', icon: AlertTriangle, desc: 'Custodial hazard avoidance & mopping logs' },
-    ...(currentRole === 'admin' || currentRole === 'hod' ? [
-      { id: 'admin', label: 'Admin Studio', icon: Cpu, desc: 'QR wall placards & CAD map improviser' }
+    { id: 'none', label: '3D Spatial Map', icon: Navigation, desc: 'Real-time multi-floor isometric digital twin', isPublic: true },
+    { id: 'erp', label: 'Campus ERP', icon: GraduationCap, desc: 'CIE marks, timetable, fees, gate pass & library', isPublic: false },
+    { id: 'cabin', label: 'Cabin Radar', icon: Users, desc: 'Faculty presence & student consultations', hideForJanitor: true, isPublic: false },
+    { id: 'grievance', label: 'Geo-Helpdesk', icon: Wrench, desc: 'Classroom & hardware maintenance reports', isPublic: false },
+    { id: 'janitorial', label: 'Cleaning Log', icon: AlertTriangle, desc: 'Custodial hazard avoidance & mopping logs', isPublic: false },
+    ...(isAuthenticated && (currentRole === 'admin' || currentRole === 'hod') ? [
+      { id: 'admin', label: 'Admin Studio', icon: Cpu, desc: 'QR wall placards & CAD map improviser', isPublic: false }
     ] : [])
   ];
 
@@ -69,23 +74,35 @@ export default function NavRail({
     <aside className="w-16 h-screen shrink-0 bg-slate-950/95 border-r border-slate-800/80 flex flex-col items-center justify-between py-4 z-40 select-none">
       {/* Top: Avatar & Role Switcher */}
       <div className="flex flex-col items-center gap-3">
-        <button
-          onClick={handleCycleRole}
-          className="relative group p-0.5 rounded-2xl bg-gradient-to-tr from-slate-800 to-slate-700 hover:scale-105 active:scale-95 transition"
-          title={
-            canSwitchRoles
-              ? `Signed in as ${displayName} (${currentRoleObj.label}) - Click to preview role`
-              : `Signed in as ${displayName} (${currentRoleObj.label})`
-          }
-        >
-          <div className={`w-10 h-10 rounded-xl bg-gradient-to-tr ${currentRoleObj.color} flex items-center justify-center text-xs font-black text-white shadow-lg shadow-black/50`}>
-            {displayInitials}
-          </div>
-          <span className="absolute -bottom-1 -right-1 flex h-3 w-3">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-            <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-400 ring-2 ring-slate-950"></span>
-          </span>
-        </button>
+        {isAuthenticated ? (
+          <button
+            onClick={handleCycleRole}
+            className="relative group p-0.5 rounded-2xl bg-gradient-to-tr from-slate-800 to-slate-700 hover:scale-105 active:scale-95 transition"
+            title={
+              canSwitchRoles
+                ? `Signed in as ${displayName} (${currentRoleObj.label}) - Click to preview role`
+                : `Signed in as ${displayName} (${currentRoleObj.label})`
+            }
+          >
+            <div className={`w-10 h-10 rounded-xl bg-gradient-to-tr ${currentRoleObj.color} flex items-center justify-center text-xs font-black text-white shadow-lg shadow-black/50`}>
+              {displayInitials}
+            </div>
+            <span className="absolute -bottom-1 -right-1 flex h-3 w-3">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+              <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-400 ring-2 ring-slate-950"></span>
+            </span>
+          </button>
+        ) : (
+          <button
+            onClick={onOpenLogin}
+            className="relative group p-0.5 rounded-2xl bg-gradient-to-tr from-slate-800 to-slate-700 hover:scale-105 active:scale-95 transition"
+            title="Guest Mode (Public Map) - Click to Sign In"
+          >
+            <div className="w-10 h-10 rounded-xl bg-slate-900 border border-slate-700 flex items-center justify-center text-slate-300">
+              <User className="w-5 h-5 text-cyan-400" />
+            </div>
+          </button>
+        )}
 
         {/* Divider */}
         <div className="w-8 h-px bg-slate-800/80 my-1" />
@@ -93,9 +110,10 @@ export default function NavRail({
         {/* Nav Workspace Icons */}
         <div className="flex flex-col items-center gap-2">
           {navItems.map((item) => {
-            if (item.hideForJanitor && currentRole === 'janitorial') return null;
+            if (item.hideForJanitor && isAuthenticated && currentRole === 'janitorial') return null;
             const Icon = item.icon;
             const isActive = activeDrawer === item.id;
+            const isLocked = !item.isPublic && !isAuthenticated;
 
             return (
               <button
@@ -106,9 +124,13 @@ export default function NavRail({
                     ? 'bg-gradient-to-tr from-cyan-600 to-blue-600 text-white shadow-lg shadow-cyan-500/25 ring-1 ring-cyan-400'
                     : 'text-slate-400 hover:text-white hover:bg-slate-900/80'
                 }`}
-                title={`${item.label} - ${item.desc}`}
+                title={`${item.label} - ${item.desc}${isLocked ? ' (Sign in required)' : ''}`}
               >
                 <Icon className="w-5 h-5" />
+
+                {isLocked && (
+                  <Lock className="w-2.5 h-2.5 text-amber-400 absolute bottom-1 right-1" />
+                )}
 
                 {/* Left Active Glow Indicator */}
                 {isActive && (
@@ -150,10 +172,13 @@ export default function NavRail({
         {/* Campus AI Copilot Launcher */}
         <button
           onClick={onOpenAiCopilot}
-          className="p-2.5 rounded-xl bg-gradient-to-tr from-indigo-600/30 to-purple-600/30 text-indigo-300 hover:text-white border border-indigo-400/30 hover:scale-105 active:scale-95 transition shadow-lg shadow-indigo-600/20"
-          title="Open Campus AI Copilot Assistant"
+          className="relative p-2.5 rounded-xl bg-gradient-to-tr from-indigo-600/30 to-purple-600/30 text-indigo-300 hover:text-white border border-indigo-400/30 hover:scale-105 active:scale-95 transition shadow-lg shadow-indigo-600/20"
+          title={isAuthenticated ? 'Open Campus AI Copilot Assistant' : 'Open Campus AI Copilot Assistant (Sign in required)'}
         >
           <Sparkles className="w-5 h-5 text-amber-300" />
+          {!isAuthenticated && (
+            <Lock className="w-2.5 h-2.5 text-amber-400 absolute bottom-1 right-1" />
+          )}
         </button>
 
         {/* Emergency SOS Evacuation */}
@@ -165,14 +190,24 @@ export default function NavRail({
           <ShieldAlert className="w-5 h-5" />
         </button>
 
-        {/* Sign Out */}
-        {onLogout && (
+        {/* Sign In / Sign Out */}
+        {isAuthenticated ? (
+          onLogout && (
+            <button
+              onClick={onLogout}
+              className="p-2.5 rounded-xl bg-slate-900 text-slate-400 hover:text-red-300 hover:bg-red-950/50 border border-slate-800 transition"
+              title="Sign Out"
+            >
+              <LogOut className="w-5 h-5" />
+            </button>
+          )
+        ) : (
           <button
-            onClick={onLogout}
-            className="p-2.5 rounded-xl bg-slate-900 text-slate-400 hover:text-red-300 hover:bg-red-950/50 border border-slate-800 transition"
-            title="Sign Out"
+            onClick={onOpenLogin}
+            className="p-2.5 rounded-xl bg-gradient-to-tr from-cyan-600 to-blue-600 text-white hover:from-cyan-500 hover:to-blue-500 border border-cyan-400/50 shadow-lg shadow-cyan-500/25 transition"
+            title="Sign In to Campus Account"
           >
-            <LogOut className="w-5 h-5" />
+            <LogIn className="w-5 h-5" />
           </button>
         )}
       </div>

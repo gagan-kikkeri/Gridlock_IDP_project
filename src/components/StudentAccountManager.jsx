@@ -79,6 +79,7 @@ export default function StudentAccountManager({ onStudentsUpdated }) {
   const [directory, setDirectory] = useState([]);
   const [isLoadingDirectory, setIsLoadingDirectory] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
+  const [confirmDeleteUsn, setConfirmDeleteUsn] = useState(null);
 
   // Single student creation form
   const [usn, setUsn] = useState('');
@@ -277,14 +278,16 @@ export default function StudentAccountManager({ onStudentsUpdated }) {
   };
 
   const handleDeleteAccount = async (targetUsn) => {
-    if (!window.confirm(`Delete student account and ERP record for ${targetUsn}?`)) return;
     try {
       await api.deleteStudentAccount(targetUsn);
       setActionFeedback(`Removed account ${targetUsn}`);
+      setConfirmDeleteUsn(null);
       await loadDirectory();
+      onStudentsUpdated?.();
       setTimeout(() => setActionFeedback(''), 3000);
     } catch (err) {
       setActionFeedback(`Delete failed: ${err.message}`);
+      setConfirmDeleteUsn(null);
     }
   };
 
@@ -821,7 +824,7 @@ export default function StudentAccountManager({ onStudentsUpdated }) {
                           </button>
                           <button
                             type="button"
-                            onClick={() => handleDeleteAccount(st.usn)}
+                            onClick={() => setConfirmDeleteUsn(st.usn)}
                             className="rounded-lg border border-slate-700 bg-slate-900 p-1.5 text-slate-300 hover:text-red-400"
                             title="Delete Account"
                           >
@@ -834,6 +837,41 @@ export default function StudentAccountManager({ onStudentsUpdated }) {
                 ))}
               </tbody>
             </table>
+          </div>
+        </div>
+      )}
+
+      {confirmDeleteUsn && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-sm rounded-2xl border border-rose-500/40 bg-slate-900 p-5 shadow-2xl space-y-4">
+            <div className="flex items-start gap-3">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-rose-500/15 text-rose-400 border border-rose-500/30">
+                <Trash2 className="h-4 w-4" />
+              </div>
+              <div>
+                <h4 className="text-sm font-bold text-white">Delete Student Account?</h4>
+                <p className="text-xs text-slate-300 mt-1">
+                  This permanently removes the login and ERP record for{' '}
+                  <span className="font-mono font-bold text-rose-300">{confirmDeleteUsn}</span>.
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setConfirmDeleteUsn(null)}
+                className="rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-700"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => handleDeleteAccount(confirmDeleteUsn)}
+                className="rounded-xl bg-rose-600 hover:bg-rose-500 px-3.5 py-2 text-xs font-bold text-white shadow-md"
+              >
+                Confirm Delete
+              </button>
+            </div>
           </div>
         </div>
       )}

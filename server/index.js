@@ -22,10 +22,12 @@ import {
   hashPassword,
   verifyPassword,
   signToken,
+  verifyToken,
   sanitizeUser,
   requireAuth,
   requireRole
 } from './utils/auth.js';
+import { FLOOR_ROOMS } from '../src/data/campusData.js';
 import { provisionStudentAccount } from './utils/studentProvisioning.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -53,22 +55,18 @@ app.get('/api/health', async (_req, res) => {
   }
 });
 
-// Bootstrap all spatial & ERP data for frontend cockpit
-app.get('/api/bootstrap', async (_req, res) => {
+// Bootstrap spatial data publicly; return private ERP/faculty/admin datasets only when authenticated
+app.get('/api/bootstrap', async (req, res) => {
   try {
-    const [nodeDocs, edgeDocs, facultyList, appointments, cleaningReports, hazardDocs, grievances, students, gatePasses, libraryBooks] =
-      await Promise.all([
-        SpatialNode.find().lean(),
-        GraphEdge.find().lean(),
-        Faculty.find().lean(),
-        Appointment.find().sort({ createdAt: -1 }).lean(),
-        CleaningReport.find().sort({ createdAt: -1 }).lean(),
-        Hazard.find().lean(),
-        Grievance.find().sort({ createdAt: -1 }).lean(),
-        Student.find().lean(),
-        HostelGatePass.find().sort({ createdAt: -1 }).lean(),
-        LibraryBook.find().lean()
-      ]);
+    const authHeader = req.headers.authorization || '';
+    const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : null;
+    const authPayload = verifyToken(token);
+
+    const [nodeDocs, edgeDocs, hazardDocs] = await Promise.all([
+      SpatialNode.find().lean(),
+      GraphEdge.find().lean(),
+      Hazard.find().lean()
+    ]);
 
     const nodes = {};
     nodeDocs.forEach((n) => {
@@ -82,13 +80,42 @@ app.get('/api/bootstrap', async (_req, res) => {
       }
     });
 
-    res.json({
+    const publicPayload = {
+      isAuthenticated: Boolean(authPayload),
       nodes,
       edges: edgeDocs,
+      rooms: FLOOR_ROOMS,
+      hazards: hazardDocs.filter((h) => h.isBlocked),
+      hazardMap,
+      publicMapMetadata: {
+        campus: 'BMSIT&M',
+        complex: 'CSE Apex Academic Complex',
+        floors: [0, 1],
+        totalNodes: nodeDocs.length,
+        activeHazardCount: Object.keys(hazardMap).length
+      }
+    };
+
+    if (!authPayload) {
+      return res.json(publicPayload);
+    }
+
+    const [facultyList, appointments, cleaningReports, grievances, students, gatePasses, libraryBooks] =
+      await Promise.all([
+        Faculty.find().lean(),
+        Appointment.find().sort({ createdAt: -1 }).lean(),
+        CleaningReport.find().sort({ createdAt: -1 }).lean(),
+        Grievance.find().sort({ createdAt: -1 }).lean(),
+        Student.find().lean(),
+        HostelGatePass.find().sort({ createdAt: -1 }).lean(),
+        LibraryBook.find().lean()
+      ]);
+
+    return res.json({
+      ...publicPayload,
       facultyList,
       appointments,
       cleaningReports,
-      hazardMap,
       grievances,
       students,
       gatePasses,
@@ -516,7 +543,7 @@ app.delete('/api/admin/students/:usn', requireAuth, requireRole('admin', 'hod'),
 // =========================================================================
 // GEMINI CAMPUS AI COPILOT ENDPOINT
 // =========================================================================
-app.post('/api/ai/copilot', async (req, res) => {
+app.post('/api/ai/copilot', requireAuth, async (req, res) => {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
     return res.json({ fallback: true, reason: 'GEMINI_API_KEY not configured' });
@@ -578,7 +605,7 @@ Answer concisely and helpfully using the provided live data (CIE marks, academic
 // =========================================================================
 // DIGITAL HOSTEL GATE PASS & LIBRARY CATALOG
 // =========================================================================
-app.get('/api/gatepass', async (_req, res) => {
+app.get('/api/gatepass', requireAuth, async (_req, res) => {
   try {
     const passes = await HostelGatePass.find().sort({ createdAt: -1 }).lean();
     res.json({ gatePasses: passes });
@@ -623,7 +650,7 @@ app.patch('/api/gatepass/:id', requireAuth, requireRole('hod', 'admin'), async (
   }
 });
 
-app.get('/api/library', async (_req, res) => {
+app.get('/api/library', requireAuth, async (_req, res) => {
   try {
     const books = await LibraryBook.find().lean();
     res.json({ libraryBooks: books });

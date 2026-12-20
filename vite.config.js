@@ -6,6 +6,17 @@ const API_PORT = process.env.PORT || 5000;
 
 export default defineConfig({
   plugins: [react()],
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          'vendor-react': ['react', 'react-dom'],
+          'vendor-jspdf': ['jspdf'],
+          'vendor-xlsx': ['xlsx'],
+        },
+      },
+    },
+  },
   server: {
     port: 3000,
     open: false,

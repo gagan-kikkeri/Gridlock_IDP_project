@@ -17,6 +17,7 @@ import {
 
 export default function CabinRadar({ 
   userRole, 
+  currentUser = null,
   appointments = [],
   onAcceptAppointment,
   onRejectAppointment,
@@ -29,16 +30,27 @@ export default function CabinRadar({
     return null;
   }
 
+  const activeStudentName = currentUser?.name || 'Campus Student';
+  const activeStudentUsn = currentUser?.usn || '26UG1BYCS0588-T';
+
   // Student modal booking state
   const [selectedFaculty, setSelectedFaculty] = useState(null);
   const [bookingSlot, setBookingSlot] = useState('');
   const [bookingAgenda, setBookingAgenda] = useState('');
   const [bookedSuccess, setBookedSuccess] = useState(false);
 
-  // Active faculty persona based on role
-  const activeFacultyMember = userRole === 'hod' 
-    ? facultyList.find(f => f.id === 'fac-harish') || facultyList[0]
-    : facultyList.find(f => f.id === 'fac-rajesh') || facultyList[1];
+  // Active faculty persona matched by signed-in user or role fallback
+  const matchedByName = currentUser?.name
+    ? facultyList.find((f) =>
+        f.name.toLowerCase().includes(currentUser.name.toLowerCase().replace(/^dr\.\s*/i, ''))
+      )
+    : null;
+
+  const activeFacultyMember =
+    matchedByName ||
+    (userRole === 'hod'
+      ? facultyList.find(f => f.id === 'fac-harish') || facultyList[0]
+      : facultyList.find(f => f.id === 'fac-rajesh') || facultyList[1]);
 
   // Handle student appointment submission
   const handleSubmitBooking = (e) => {
@@ -47,8 +59,8 @@ export default function CabinRadar({
 
     onBookAppointment({
       id: `APT-${Math.floor(1000 + Math.random() * 9000)}`,
-      studentName: 'Gagan N Prasad',
-      studentUsn: '26UG1BYCS0588-T',
+      studentName: activeStudentName,
+      studentUsn: activeStudentUsn,
       facultyId: selectedFaculty.id,
       facultyName: selectedFaculty.name,
       cabinName: selectedFaculty.cabinName,
@@ -278,7 +290,7 @@ export default function CabinRadar({
   // =========================================================================
   // VIEW B: STUDENT DASHBOARD (View Radar, Apply for Slot, Check Status)
   // =========================================================================
-  const myApplications = appointments.filter(a => a.studentUsn === '26UG1BYCS0588-T');
+  const myApplications = appointments.filter(a => a.studentUsn === activeStudentUsn);
 
   return (
     <div className="flex flex-col gap-5 rounded-2xl border border-slate-800 bg-slate-900/90 p-5 shadow-2xl">

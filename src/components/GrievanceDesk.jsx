@@ -17,8 +17,10 @@ import {
 export default function GrievanceDesk({
   currentScannedNodeId,
   userRole,
+  currentUserName = 'Campus User',
   tickets: propTickets,
   onCreateTicket,
+  onUpdateStatus,
   preselectedAsset = null
 }) {
   const [localTickets, setLocalTickets] = useState(INITIAL_GRIEVANCES);
@@ -63,7 +65,7 @@ export default function GrievanceDesk({
       category,
       status: 'Submitted',
       priority,
-      reportedBy: 'Gagan N Prasad',
+      reportedBy: currentUserName,
       timestamp: 'Just now',
       description
     };
@@ -167,15 +169,63 @@ export default function GrievanceDesk({
 
               {/* 4-Stage Resolution Pipeline Visualizer (Slide 15) */}
               <div className="mt-1 pt-3 border-t border-slate-800/80">
-                <div className="text-[10px] font-mono text-slate-400 uppercase tracking-wider mb-2">
-                  Resolution Pipeline Progress:
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                  <div className="text-[10px] font-mono text-slate-400 uppercase tracking-wider">
+                    Resolution Pipeline Progress:
+                  </div>
+                  {['admin', 'hod', 'janitorial'].includes(userRole) &&
+                    currentStage >= 0 &&
+                    currentStage < pipelineStages.length - 1 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const nextStage = pipelineStages[currentStage + 1];
+                          if (onUpdateStatus) {
+                            onUpdateStatus(ticket.id, nextStage);
+                          } else {
+                            setLocalTickets((prev) =>
+                              prev.map((t) => (t.id === ticket.id ? { ...t, status: nextStage } : t))
+                            );
+                          }
+                        }}
+                        className="inline-flex items-center gap-1 rounded-lg bg-emerald-600/25 hover:bg-emerald-600 text-emerald-300 hover:text-white border border-emerald-500/40 px-2.5 py-1 text-[10px] font-bold transition"
+                      >
+                        <span>Advance to {pipelineStages[currentStage + 1]}</span>
+                        <ChevronRight className="h-3 w-3" />
+                      </button>
+                    )}
                 </div>
                 <div className="grid grid-cols-4 gap-1.5">
                   {pipelineStages.map((stage, idx) => {
                     const isDone = idx <= currentStage;
                     const isCurrent = idx === currentStage;
+                    const canSelectStage = ['admin', 'hod', 'janitorial'].includes(userRole);
 
-                    return (
+                    return canSelectStage ? (
+                      <button
+                        type="button"
+                        key={stage}
+                        onClick={() => {
+                          if (onUpdateStatus) {
+                            onUpdateStatus(ticket.id, stage);
+                          } else {
+                            setLocalTickets((prev) =>
+                              prev.map((t) => (t.id === ticket.id ? { ...t, status: stage } : t))
+                            );
+                          }
+                        }}
+                        title={`Set status to ${stage}`}
+                        className={`flex flex-col items-center justify-center p-2 rounded-lg text-center transition cursor-pointer ${
+                          isDone
+                            ? 'bg-blue-600/25 border border-blue-500/50 text-blue-200 hover:bg-blue-600/35'
+                            : 'bg-slate-900/60 border border-slate-800 text-slate-400 hover:border-slate-600 hover:text-slate-200'
+                        }`}
+                      >
+                        <span className={`text-[10px] font-bold ${isCurrent ? 'text-white' : ''}`}>
+                          {idx + 1}. {stage}
+                        </span>
+                      </button>
+                    ) : (
                       <div
                         key={stage}
                         className={`flex flex-col items-center justify-center p-2 rounded-lg text-center transition ${

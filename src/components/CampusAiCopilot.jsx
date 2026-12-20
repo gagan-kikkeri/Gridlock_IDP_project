@@ -33,9 +33,16 @@ export default function CampusAiCopilot({
   onNavigate,
   onSetTab,
   onUpdateMobilityProfile,
-  onToggleAccessibleMode
+  onToggleAccessibleMode,
+  isOpen: controlledIsOpen,
+  onOpenChange
 }) {
-  const [isOpen, setIsOpen] = useState(false);
+  const [internalIsOpen, setInternalIsOpen] = useState(false);
+  const isOpen = controlledIsOpen !== undefined ? controlledIsOpen : internalIsOpen;
+  const setIsOpen = (val) => {
+    if (onOpenChange) onOpenChange(val);
+    if (controlledIsOpen === undefined) setInternalIsOpen(val);
+  };
   const [isMinimized, setIsMinimized] = useState(false);
   const [inputMessage, setInputMessage] = useState('');
   const [messages, setMessages] = useState([

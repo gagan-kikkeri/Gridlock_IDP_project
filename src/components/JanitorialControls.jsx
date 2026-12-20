@@ -21,24 +21,40 @@ import {
 } from 'lucide-react';
 
 const KANNADA_LABELS = {
-  portalTitle: 'ರಮೇಶ್ ಎಂ • ಸ್ವಚ್ಛತೆ ಮತ್ತು ಸುರಕ್ಷತಾ ಪೋರ್ಟಲ್',
+  portalTitle: 'ಸ್ವಚ್ಛತೆ ಮತ್ತು ಸುರಕ್ಷತಾ ಪೋರ್ಟಲ್',
   portalSubtitle: 'ಸ್ವಚ್ಛಗೊಳಿಸುವ ವಲಯಗಳನ್ನು ನಮೂದಿಸಿ • ಅಡೆತಡೆ ಇರುವ ಮಾರ್ಗಗಳನ್ನು ಅಪ್ಲಿಕೇಶನ್ ಸ್ವಯಂಚಾಲಿತವಾಗಿ ತಪ್ಪಿಸುತ್ತದೆ',
   activeDuty: 'ಕರ್ತವ್ಯದಲ್ಲಿ ಸಕ್ರಿಯ',
   uploadHeading: 'ಹೊಸ ಸ್ವಚ್ಛತಾ ಅವಧಿ ನಮೂದಿಸಿ ಮತ್ತು ಮಾರ್ಗ ನಿರ್ಬಂಧಿಸಿ',
+  autoDetour: 'ಸ್ವಯಂ ಬದಲಿ ಮಾರ್ಗ',
   selectCorridor: 'ಸ್ವಚ್ಛಗೊಳಿಸುತ್ತಿರುವ ಕಾರಿಡಾರ್ / ಸ್ಥಳ ಆಯ್ಕೆಮಾಡಿ:',
   activityType: 'ಸ್ವಚ್ಛತೆ / ಅಪಾಯದ ವಿಧ:',
   durationLabel: 'ಅಂದಾಜು ಸ್ವಚ್ಛತಾ ಅವಧಿ:',
+  minsUnit: 'ನಿಮಿಷ',
   notesLabel: 'ಸುರಕ್ಷತಾ ಸೂಚನೆಗಳು ಮತ್ತು ಟಿಪ್ಪಣಿ:',
+  notesPlaceholder: 'ಉದಾ. ಟೈಲ್ಸ್ ಮೇಲೆ ಡಿಟರ್ಜೆಂಟ್ ಹಾಕಲಾಗಿದೆ. ಜಾರುವ ಅಪಾಯವಿದೆ...',
+  photoEvidenceLabel: 'ಫೋಟೋ ಪುರಾವೆ / ಎಚ್ಚರಿಕೆ ಚಿತ್ರ ಲಗತ್ತಿಸಿ:',
+  uploadFromDevice: 'ಸಾಧನದಿಂದ ಅಪ್‌ಲೋಡ್ ಮಾಡಿ',
+  customPhotoSelected: '✓ ಕಸ್ಟಮ್ ಫೋಟೋ ಆಯ್ಕೆಯಾಗಿದೆ',
+  presetHint: 'ಅಥವಾ ಮೇಲಿನ ಪೂರ್ವನಿಗದಿ ಚಿತ್ರ ಬಳಸಿ',
+  uploadToast: 'ಸ್ವಚ್ಛತಾ ವರದಿ ಯಶಸ್ವಿಯಾಗಿ ಅಪ್‌ಲೋಡ್ ಆಗಿದೆ! ಮಾರ್ಗ ತೂಕವನ್ನು ಹೆಚ್ಚಿಸಲಾಗಿದೆ (W = ∞). ಒಳಾಂಗಣ ಮಾರ್ಗದರ್ಶಿ ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಈ ಪ್ರದೇಶವನ್ನು ತಪ್ಪಿಸುತ್ತದೆ.',
   submitButton: 'ಮಾರ್ಗ ನಿರ್ಬಂಧಿಸಿ (Block Corridor)',
   activeZonesHeading: 'ಸಕ್ರಿಯ ಸ್ವಚ್ಛತಾ ವಲಯಗಳು (ಮಾರ್ಗಗಳು ನಿರ್ಬಂಧಿಸಲಾಗಿದೆ)',
   wetFloorBadge: 'ಒದ್ದೆ ನೆಲ / Wet Floor',
   routeBlockedBadge: '🚫 ಮಾರ್ಗ ನಿರ್ಬಂಧಿಸಲಾಗಿದೆ',
   markCleanedBtn: 'ಸ್ವಚ್ಛಗೊಳಿಸಲಾಗಿದೆ ಮತ್ತು ಮಾರ್ಗ ತೆರೆಯಿರಿ (Marked Cleaned)',
   clearAllBtn: 'ಎಲ್ಲಾ ತೆರವುಗೊಳಿಸಿ',
-  allClearText: '✓ ಎಲ್ಲಾ ಕಾರಿಡಾರ್‌ಗಳು ಸ್ವಚ್ಛವಾಗಿವೆ ಮತ್ತು ಸುರಕ್ಷಿತವಾಗಿವೆ.'
+  allClearText: '✓ ಎಲ್ಲಾ ಕಾರಿಡಾರ್‌ಗಳು ಸ್ವಚ್ಛವಾಗಿವೆ ಮತ್ತು ಸುರಕ್ಷಿತವಾಗಿವೆ.',
+  completedHistoryHeading: 'ಇಂದು ಪೂರ್ಣಗೊಂಡ ಸ್ವಚ್ಛತಾ ಇತಿಹಾಸ',
+  reopenedAt: 'ಮರುತೆರೆದ ಸಮಯ',
+  byLabel: 'ಸಿಬ್ಬಂದಿ',
+  reopenedSafeBadge: '✓ ಮರುತೆರೆಯಲಾಗಿದೆ ಮತ್ತು ಸುರಕ್ಷಿತ',
+  floorGround: 'ನೆಲ ಮಹಡಿ',
+  floorFirst: '1ನೇ ಮಹಡಿ',
+  startedLabel: 'ಪ್ರಾರಂಭ'
 };
 
 export default function JanitorialControls({ 
+  currentUser = null,
   hazardMap = {}, 
   onToggleHazard, 
   onClearAllHazards,
@@ -46,6 +62,7 @@ export default function JanitorialControls({
   onUploadCleaning,
   onCompleteCleaning
 }) {
+  const janitorDisplayName = currentUser?.name || 'Custodial Staff';
   const [lang, setLang] = useState('en'); // 'en' | 'kn'
   const isKn = lang === 'kn';
   // Form states for uploading a new cleaning report
@@ -97,7 +114,7 @@ export default function JanitorialControls({
       photoUrl: chosenPhoto,
       photoLabel: photoPresets.find(p => p.id === selectedPhotoPreset)?.label || 'Custodial Photo Upload',
       startedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      janitorName: 'Ramesh M',
+      janitorName: janitorDisplayName,
       status: 'In Progress'
     };
 
@@ -120,7 +137,9 @@ export default function JanitorialControls({
           <div>
             <div className="flex items-center gap-2">
               <h3 className="text-base font-bold text-white">
-                {isKn ? KANNADA_LABELS.portalTitle : 'Ramesh M • Janitorial Sanitation & Safety Portal'}
+                {isKn
+                  ? `${janitorDisplayName} • ${KANNADA_LABELS.portalTitle}`
+                  : `${janitorDisplayName} • Janitorial Sanitation & Safety Portal`}
               </h3>
               <span className="rounded-full bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 text-[10px] font-bold text-emerald-400">
                 {isKn ? KANNADA_LABELS.activeDuty : 'ACTIVE ON DUTY'}
@@ -172,7 +191,11 @@ export default function JanitorialControls({
       {uploadSuccessToast && (
         <div className="rounded-xl bg-emerald-500/20 border border-emerald-500/40 p-3.5 text-xs text-emerald-300 flex items-center gap-2 animate-fadeIn">
           <CheckCircle2 className="h-4 w-4 shrink-0" />
-          <span>Cleaning report uploaded successfully! Route weight inflated ($W_{'{active}'} = W_{'{base}'} + \infty$). Indoor navigation now automatically diverts students around this area.</span>
+          <span>
+            {isKn
+              ? KANNADA_LABELS.uploadToast
+              : 'Cleaning report uploaded successfully! Route weight inflated (W_active = W_base + ∞). Indoor navigation now automatically diverts students around this area.'}
+          </span>
         </div>
       )}
 
@@ -184,7 +207,7 @@ export default function JanitorialControls({
             {isKn ? KANNADA_LABELS.uploadHeading : 'Upload New Cleaning Session & Block Route'}
           </div>
           <span className="text-[11px] text-slate-400 font-mono">
-            Auto Detour Protocol
+            {isKn ? KANNADA_LABELS.autoDetour : 'Auto Detour Protocol'}
           </span>
         </div>
 
@@ -236,7 +259,7 @@ export default function JanitorialControls({
             <div>
               <label className="text-slate-300 font-semibold block mb-1.5 flex items-center gap-1.5">
                 <Clock className="h-3.5 w-3.5 text-emerald-400" />
-                Estimated Cleaning Duration:
+                {isKn ? KANNADA_LABELS.durationLabel : 'Estimated Cleaning Duration:'}
               </label>
               <div className="grid grid-cols-4 gap-2">
                 {['15', '25', '45', '60'].map(mins => (
@@ -250,20 +273,20 @@ export default function JanitorialControls({
                         : 'bg-slate-900 border-slate-800 text-slate-300 hover:bg-slate-800'
                     }`}
                   >
-                    {mins} mins
+                    {mins} {isKn ? KANNADA_LABELS.minsUnit : 'mins'}
                   </button>
                 ))}
               </div>
 
               <div className="mt-3">
                 <label className="text-slate-300 font-semibold block mb-1.5">
-                  Custodial Notes & Safety Instructions:
+                  {isKn ? KANNADA_LABELS.notesLabel : 'Custodial Notes & Safety Instructions:'}
                 </label>
                 <textarea
                   rows="2"
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
-                  placeholder="e.g. Detergent applied on tiles. Extreme slipping risk..."
+                  placeholder={isKn ? KANNADA_LABELS.notesPlaceholder : 'e.g. Detergent applied on tiles. Extreme slipping risk...'}
                   className="w-full rounded-xl bg-slate-900 border border-slate-700/80 p-2.5 text-white placeholder-slate-500 focus:outline-none focus:border-amber-400 text-xs"
                 />
               </div>
@@ -273,7 +296,7 @@ export default function JanitorialControls({
             <div>
               <label className="text-slate-300 font-semibold block mb-1.5 flex items-center gap-1.5">
                 <Camera className="h-3.5 w-3.5 text-blue-400" />
-                Attach Photo Evidence / Warning Proof:
+                {isKn ? KANNADA_LABELS.photoEvidenceLabel : 'Attach Photo Evidence / Warning Proof:'}
               </label>
               
               <div className="grid grid-cols-2 gap-2 mb-2">
@@ -311,10 +334,16 @@ export default function JanitorialControls({
                   className="cursor-pointer flex items-center gap-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 px-3 py-1.5 text-[11px] font-semibold text-slate-200 transition"
                 >
                   <Upload className="h-3.5 w-3.5 text-amber-400" />
-                  Upload from Device
+                  {isKn ? KANNADA_LABELS.uploadFromDevice : 'Upload from Device'}
                 </label>
                 <span className="text-[11px] text-slate-400 truncate">
-                  {uploadedFilePreview ? '✓ Custom Photo Selected' : 'Or use preset evidence above'}
+                  {uploadedFilePreview
+                    ? isKn
+                      ? KANNADA_LABELS.customPhotoSelected
+                      : '✓ Custom Photo Selected'
+                    : isKn
+                    ? KANNADA_LABELS.presetHint
+                    : 'Or use preset evidence above'}
                 </span>
               </div>
             </div>
@@ -377,7 +406,9 @@ export default function JanitorialControls({
                         <h5 className="text-sm font-bold text-white">{report.locationName}</h5>
                       </div>
                       <p className="text-[11px] text-slate-400 mt-1">
-                        Floor: {report.floor === 0 ? 'Ground Floor' : '1st Floor'} • Started: {report.startedAt} (~{report.durationMinutes} mins)
+                        {isKn
+                          ? `${report.floor === 0 ? KANNADA_LABELS.floorGround : KANNADA_LABELS.floorFirst} • ${KANNADA_LABELS.startedLabel}: ${report.startedAt} (~${report.durationMinutes} ${KANNADA_LABELS.minsUnit})`
+                          : `Floor: ${report.floor === 0 ? 'Ground Floor' : '1st Floor'} • Started: ${report.startedAt} (~${report.durationMinutes} mins)`}
                       </p>
                     </div>
 
@@ -428,7 +459,9 @@ export default function JanitorialControls({
       {completedReports.length > 0 && (
         <div className="space-y-2 pt-2 border-t border-slate-800">
           <div className="text-xs font-bold text-slate-400 uppercase tracking-wider">
-            Completed Sanitation History Today ({completedReports.length})
+            {isKn
+              ? `${KANNADA_LABELS.completedHistoryHeading} (${completedReports.length})`
+              : `Completed Sanitation History Today (${completedReports.length})`}
           </div>
           <div className="space-y-2">
             {completedReports.map(report => (
@@ -439,11 +472,14 @@ export default function JanitorialControls({
                 <div>
                   <span className="font-bold text-white">{report.locationName}</span>
                   <div className="text-[10px] text-slate-500 font-mono mt-0.5">
-                    {report.cleaningType} • Reopened at {report.completedAt || 'Recently'} by {report.janitorName}
+                    {report.cleaningType} •{' '}
+                    {isKn
+                      ? `${KANNADA_LABELS.reopenedAt}: ${report.completedAt || 'ಇತ್ತೀಚೆಗೆ'} • ${KANNADA_LABELS.byLabel}: ${report.janitorName}`
+                      : `Reopened at ${report.completedAt || 'Recently'} by ${report.janitorName}`}
                   </div>
                 </div>
                 <span className="rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 px-2 py-0.5 text-[10px] font-bold">
-                  ✓ Reopened & Safe
+                  {isKn ? KANNADA_LABELS.reopenedSafeBadge : '✓ Reopened & Safe'}
                 </span>
               </div>
             ))}

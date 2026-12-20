@@ -20,12 +20,16 @@ import {
   ExternalLink,
   ShieldAlert,
   Layers,
-  ArrowUpRight
+  ArrowUpRight,
+  Lock,
+  LogIn
 } from 'lucide-react';
 import { FACULTY_ROSTER, STUDENT_ERP, TIMETABLE_SCHEDULE } from '../data/campusData.js';
 
 export default function RightHudPanel({
   currentRole = 'student',
+  isAuthenticated = false,
+  onRequireAuth,
   activeDrawer = 'none',
   onSelectDrawer,
   facultyList = FACULTY_ROSTER,
@@ -147,7 +151,34 @@ export default function RightHudPanel({
 
       {/* Scrollable Telemetry HUD */}
       <div className="flex-1 overflow-y-auto p-4 space-y-4 no-scrollbar text-xs">
-        {/* Circular Radial Gauge Card */}
+        {/* Guest Public Telemetry Notice & Protected Tools Unlock */}
+        {!isAuthenticated && (
+          <div className="rounded-xl border border-cyan-500/30 bg-gradient-to-br from-slate-900/90 to-cyan-950/30 p-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-bold text-cyan-300 uppercase tracking-wider flex items-center gap-1.5">
+                <Lock className="w-3.5 h-3.5" />
+                Public Wayfinding Mode
+              </span>
+              <span className="text-[10px] font-mono text-emerald-400 bg-emerald-950/60 px-1.5 py-0.5 rounded border border-emerald-800/50">
+                {Object.keys(nodes).length || 26} Nodes
+              </span>
+            </div>
+            <p className="text-[11px] text-slate-300 leading-relaxed">
+              3D/2D map, indoor A* routing, QR anchors, and Emergency SOS are open to everyone. Sign in to access Campus ERP, Cabin Radar, Helpdesk, and AI Copilot.
+            </p>
+            <button
+              type="button"
+              onClick={() => onRequireAuth?.()}
+              className="w-full py-2 rounded-lg bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-lg shadow-cyan-500/20 transition"
+            >
+              <LogIn className="w-3.5 h-3.5" />
+              <span>Sign In to Campus Account</span>
+            </button>
+          </div>
+        )}
+
+        {/* Circular Radial Gauge Card (Authenticated only) */}
+        {isAuthenticated && (
         <div className="rounded-xl border border-slate-800/80 bg-slate-900/60 p-4 relative overflow-hidden">
           <div className="flex items-center justify-between mb-2">
             <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
@@ -261,9 +292,10 @@ export default function RightHudPanel({
             <ArrowUpRight className="w-3 h-3" />
           </button>
         </div>
+        )}
 
-        {/* Meeting Room & Faculty Availability Card (Reference layout feature) */}
-        {currentRole !== 'janitorial' && (
+        {/* Meeting Room & Faculty Availability Card (Authenticated only) */}
+        {isAuthenticated && currentRole !== 'janitorial' && (
           <div className="rounded-xl border border-slate-800/80 bg-slate-900/60 p-4">
             <div className="flex items-center justify-between mb-2">
               <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
@@ -365,9 +397,10 @@ export default function RightHudPanel({
           </div>
         </div>
 
-        {/* Floating Notification Stacks: Upcoming Bookings & Directory (From reference image) */}
+        {/* Floating Notification Stacks: Upcoming Bookings & Directory (Authenticated only for timetable) */}
         <div className="space-y-2">
           {/* Upcoming Timetable & Room Reallocation Feed */}
+          {isAuthenticated && (
           <div className="rounded-xl border border-slate-800/80 bg-slate-900/60 p-3 hover:border-slate-700 transition space-y-2">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
@@ -403,6 +436,7 @@ export default function RightHudPanel({
               </div>
             ))}
           </div>
+          )}
 
           {/* Active Hazard Warning if Mopping in Progress */}
           {activeHazards.length > 0 && (

@@ -1,6 +1,14 @@
 import crypto from 'crypto';
 
-const AUTH_SECRET = process.env.AUTH_SECRET || 'gridlock-bmsit-idp-session-secret-2026';
+function resolveAuthSecret() {
+  if (process.env.AUTH_SECRET) return process.env.AUTH_SECRET;
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('[Gridlock Auth] AUTH_SECRET environment variable is required in production.');
+  }
+  return 'gridlock-bmsit-idp-session-secret-2026';
+}
+
+const AUTH_SECRET = resolveAuthSecret();
 const TOKEN_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 /**

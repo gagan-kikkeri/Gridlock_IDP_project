@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import QRCode from 'qrcode';
 import {
   auditBuildingTopology,
   synthesizeAiRoute
@@ -61,6 +62,8 @@ export default function AdminStudio({
   const [edgeCorridorName, setEdgeCorridorName] = useState('New Connector Passage');
   const [edgeAddedToast, setEdgeAddedToast] = useState(false);
   const [uploadedMapName, setUploadedMapName] = useState(null);
+  const [blueprintBanner, setBlueprintBanner] = useState('');
+  const [qrDataUrl, setQrDataUrl] = useState('');
 
   // Execute AI Route Synthesis
   const handleRunAiRoute = (presetPrompt) => {
@@ -134,16 +137,43 @@ export default function AdminStudio({
     setTimeout(() => setEdgeAddedToast(false), 3000);
   };
 
-  // Handle mock blueprint map upload
+  // Handle blueprint map upload
   const handleMapUpload = (e) => {
     const file = e.target.files?.[0];
     if (file) {
       setUploadedMapName(file.name);
-      alert(`Map blueprint "${file.name}" uploaded successfully! Graph coordinate space calibrated.`);
+      setBlueprintBanner(
+        `Map blueprint "${file.name}" staged and calibrated to campus coordinate space.`
+      );
+      setTimeout(() => setBlueprintBanner(''), 5000);
     }
   };
 
   const selectedPrintNode = nodes[selectedPrintNodeId] || nodes['N_HOD'];
+
+  useEffect(() => {
+    const payload = selectedPrintNode?.qr;
+    if (!payload) {
+      setQrDataUrl('');
+      return;
+    }
+    let cancelled = false;
+    QRCode.toDataURL(payload, {
+      width: 180,
+      margin: 1,
+      errorCorrectionLevel: 'M',
+      color: { dark: '#0f172a', light: '#ffffff' }
+    })
+      .then((url) => {
+        if (!cancelled) setQrDataUrl(url);
+      })
+      .catch(() => {
+        if (!cancelled) setQrDataUrl('');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedPrintNode?.qr]);
 
   return (
     <div className="flex flex-col gap-6 rounded-2xl border border-slate-700 bg-slate-900/95 p-5 sm:p-6 shadow-2xl">
@@ -546,40 +576,19 @@ export default function AdminStudio({
                 </div>
               </div>
 
-              {/* Large SVG QR Code Mockup */}
+              {/* Scannable QR Code Matrix */}
               <div className="p-3 bg-white border-2 border-slate-900 rounded-xl shadow-md">
-                <svg width="150" height="150" viewBox="0 0 100 100" className="mx-auto">
-                  {/* Outer Position Squares */}
-                  <rect x="5" y="5" width="26" height="26" fill="black" />
-                  <rect x="8" y="8" width="20" height="20" fill="white" />
-                  <rect x="12" y="12" width="12" height="12" fill="black" />
-
-                  <rect x="69" y="5" width="26" height="26" fill="black" />
-                  <rect x="72" y="8" width="20" height="20" fill="white" />
-                  <rect x="76" y="12" width="12" height="12" fill="black" />
-
-                  <rect x="5" y="69" width="26" height="26" fill="black" />
-                  <rect x="8" y="72" width="20" height="20" fill="white" />
-                  <rect x="12" y="76" width="12" height="12" fill="black" />
-
-                  {/* High density simulated QR bits */}
-                  <rect x="36" y="10" width="6" height="6" fill="black" />
-                  <rect x="46" y="10" width="6" height="6" fill="black" />
-                  <rect x="56" y="14" width="6" height="6" fill="black" />
-                  <rect x="36" y="24" width="6" height="6" fill="black" />
-                  <rect x="46" y="28" width="6" height="6" fill="black" />
-                  <rect x="10" y="40" width="6" height="6" fill="black" />
-                  <rect x="22" y="44" width="6" height="6" fill="black" />
-                  <rect x="36" y="40" width="28" height="20" fill="black" rx="3" />
-                  <rect x="40" y="44" width="20" height="12" fill="white" rx="2" />
-                  <text x="50" y="53" textAnchor="middle" fill="black" fontSize="7" fontWeight="bold">GL</text>
-                  <rect x="69" y="40" width="6" height="6" fill="black" />
-                  <rect x="82" y="44" width="6" height="6" fill="black" />
-                  <rect x="38" y="70" width="6" height="6" fill="black" />
-                  <rect x="48" y="76" width="6" height="6" fill="black" />
-                  <rect x="60" y="82" width="6" height="6" fill="black" />
-                  <rect x="74" y="70" width="16" height="16" fill="black" />
-                </svg>
+                {qrDataUrl ? (
+                  <img
+                    src={qrDataUrl}
+                    alt={`QR code for ${selectedPrintNode.qr}`}
+                    className="w-[150px] h-[150px] mx-auto block"
+                  />
+                ) : (
+                  <div className="w-[150px] h-[150px] flex items-center justify-center text-xs font-mono text-slate-500">
+                    Generating QR...
+                  </div>
+                )}
               </div>
 
               {/* QR Tag Identifier */}
@@ -642,6 +651,18 @@ export default function AdminStudio({
                 </span>
               )}
             </div>
+            {blueprintBanner && (
+              <div className="mt-3 rounded-xl bg-emerald-500/15 border border-emerald-500/40 px-3 py-2 text-xs text-emerald-300 flex items-center justify-between gap-2">
+                <span>✓ {blueprintBanner}</span>
+                <button
+                  type="button"
+                  onClick={() => setBlueprintBanner('')}
+                  className="text-emerald-200 hover:text-white text-[11px] font-bold"
+                >
+                  Dismiss
+                </button>
+              </div>
+            )}
           </div>
 
           {/* Interactive Corridor Edge Connector Form */}

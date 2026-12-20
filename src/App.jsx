@@ -57,13 +57,20 @@ import {
   ChevronRight,
   User,
   Activity,
-  LogOut
+  LogOut,
+  LogIn
 } from 'lucide-react';
 
+const PROTECTED_AUTH_NOTICE =
+  'Sign in required to access ERP, Cabin Radar, Helpdesk, and Campus Tools.';
+
 export default function App() {
-  // Authentication & Session State
+  // Authentication & Session State (Public map open to guests; protected modules require login)
   const [currentUser, setCurrentUser] = useState(null);
   const [isAuthChecking, setIsAuthChecking] = useState(() => Boolean(getAuthToken()));
+  const [showLoginModal, setShowLoginModal] = useState(false);
+  const [loginNotice, setLoginNotice] = useState('');
+  const [pendingAction, setPendingAction] = useState(null);
 
   // Navigation & Spatial Cockpit States
   const [activeDrawer, setActiveDrawer] = useState('none'); // 'none' (pure 3D map telemetry), 'erp', 'cabin', 'grievance', 'janitorial', 'admin'
@@ -74,7 +81,7 @@ export default function App() {
   const initialCache = useMemo(() => readSpatialCache(), []);
   const [nodes, setNodes] = useState(() => initialCache?.nodes || SPATIAL_NODES);
   const [edges, setEdges] = useState(() => initialCache?.edges || GRAPH_EDGES);
-  const [rooms] = useState(() => initialCache?.rooms || FLOOR_ROOMS);
+  const [rooms, setRooms] = useState(() => initialCache?.rooms || FLOOR_ROOMS);
 
   // Student Physical Mobility & Disability/Injury Profile (Universal Accessibility)
   const [mobilityProfile, setMobilityProfile] = useState(STUDENT_ERP.profile.mobilityProfile);
@@ -146,20 +153,24 @@ export default function App() {
         setNodes(prev => ({ ...prev, ...data.nodes }));
       }
       if (data.edges && data.edges.length > 0) setEdges(data.edges);
-      if (data.facultyList && data.facultyList.length > 0) setFacultyList(data.facultyList);
-      if (data.appointments) setAppointments(data.appointments);
-      if (data.cleaningReports) setCleaningReports(data.cleaningReports);
+      if (data.rooms) setRooms(data.rooms);
       if (data.hazardMap) setHazardMap(data.hazardMap);
-      if (data.grievances) setGrievances(data.grievances);
-      if (data.gatePasses && data.gatePasses.length > 0) setGatePasses(data.gatePasses);
-      if (data.libraryBooks && data.libraryBooks.length > 0) setLibraryBooks(data.libraryBooks);
-      if (data.students && data.students.length > 0) {
-        setStudents(data.students);
-        const targetUsn = activeUsnOverride || currentUser?.identifier || STUDENT_ERP.profile.usn;
-        const primaryStudent = data.students.find(s => s.usn === targetUsn);
-        if (primaryStudent?.mobilityProfile) {
-          setMobilityProfile(primaryStudent.mobilityProfile);
-          setIsAccessibleMode(!!primaryStudent.mobilityProfile.hasMobilityImpairment);
+
+      if (data.isAuthenticated) {
+        if (data.facultyList && data.facultyList.length > 0) setFacultyList(data.facultyList);
+        if (data.appointments) setAppointments(data.appointments);
+        if (data.cleaningReports) setCleaningReports(data.cleaningReports);
+        if (data.grievances) setGrievances(data.grievances);
+        if (data.gatePasses && data.gatePasses.length > 0) setGatePasses(data.gatePasses);
+        if (data.libraryBooks && data.libraryBooks.length > 0) setLibraryBooks(data.libraryBooks);
+        if (data.students && data.students.length > 0) {
+          setStudents(data.students);
+          const targetUsn = activeUsnOverride || currentUser?.identifier || STUDENT_ERP.profile.usn;
+          const primaryStudent = data.students.find(s => s.usn === targetUsn);
+          if (primaryStudent?.mobilityProfile) {
+            setMobilityProfile(primaryStudent.mobilityProfile);
+            setIsAccessibleMode(!!primaryStudent.mobilityProfile.hasMobilityImpairment);
+          }
         }
       }
       setDbConnected(true);
@@ -197,10 +208,38 @@ export default function App() {
     return () => { active = false; };
   }, []);
 
+  const openLoginModal = (notice = '', nextAction = null) => {
+    setLoginNotice(notice);
+    setPendingAction(nextAction);
+    setShowLoginModal(true);
+  };
+
+  const handleSelectDrawer = (drawerId) => {
+    if (drawerId === 'none') {
+      setActiveDrawer('none');
+      return;
+    }
+    if (!currentUser) {
+      openLoginModal(PROTECTED_AUTH_NOTICE, { type: 'drawer', drawerId });
+      return;
+    }
+    setActiveDrawer(prev => (prev === drawerId ? 'none' : drawerId));
+  };
+
+  const handleOpenAiCopilot = () => {
+    if (!currentUser) {
+      openLoginModal(PROTECTED_AUTH_NOTICE, { type: 'copilot' });
+      return;
+    }
+    setIsCopilotOpen(true);
+  };
+
   const handleLoginSuccess = ({ user, student }) => {
     setCurrentUser(user);
     setUserRole(user.role);
-    setActiveDrawer('none');
+    setShowLoginModal(false);
+    setLoginNotice('');
+
     if (student?.mobilityProfile) {
       setMobilityProfile(student.mobilityProfile);
       setIsAccessibleMode(!!student.mobilityProfile.hasMobilityImpairment);
@@ -208,16 +247,41 @@ export default function App() {
       setMobilityProfile(STUDENT_ERP.profile.mobilityProfile);
       setIsAccessibleMode(false);
     }
+
     loadBootstrapData(user.role === 'student' ? user.identifier : null);
+
+    if (pendingAction?.type === 'copilot') {
+      setIsCopilotOpen(true);
+    } else if (pendingAction?.type === 'drawer') {
+      const requested = pendingAction.drawerId;
+      if (requested === 'admin' && !['admin', 'hod'].includes(user.role)) {
+        setActiveDrawer('none');
+      } else if (requested === 'cabin' && user.role === 'janitorial') {
+        setActiveDrawer('none');
+      } else {
+        setActiveDrawer(requested);
+      }
+    } else {
+      setActiveDrawer('none');
+    }
+    setPendingAction(null);
     setNotification(`Welcome back, ${user.name} (${user.role.toUpperCase()})!`);
   };
 
   const handleLogout = () => {
     setAuthToken(null);
     setCurrentUser(null);
+    setUserRole('student');
     setActiveDrawer('none');
+    setIsCopilotOpen(false);
+    setShowLoginModal(false);
+    setPendingAction(null);
+    setPreselectedAsset(null);
+    setMobilityProfile(STUDENT_ERP.profile.mobilityProfile);
+    setIsAccessibleMode(false);
     setIsSosOpen(false);
     setIsScannerOpen(false);
+    setNotification('Signed out. Public 3D map & wayfinding remain active.');
   };
 
   const activeStudentUsn =
@@ -269,15 +333,29 @@ export default function App() {
   const [isScannerOpen, setIsScannerOpen] = useState(false);
   const [isSosOpen, setIsSosOpen] = useState(false);
   const [isSosActive, setIsSosActive] = useState(false);
+  const [isCopilotOpen, setIsCopilotOpen] = useState(false);
   const [notification, setNotification] = useState(null);
+  const [errorToast, setErrorToast] = useState(null);
 
-  // Auto-clear notification toast
+  const notifyApiError = (actionLabel, err) => {
+    console.error(`[Gridlock API] ${actionLabel} failed:`, err);
+    setErrorToast(`${actionLabel}: ${err?.message || 'Unable to sync with server'}`);
+  };
+
+  // Auto-clear notification & error toasts
   useEffect(() => {
     if (notification) {
       const timer = setTimeout(() => setNotification(null), 4000);
       return () => clearTimeout(timer);
     }
   }, [notification]);
+
+  useEffect(() => {
+    if (errorToast) {
+      const timer = setTimeout(() => setErrorToast(null), 5000);
+      return () => clearTimeout(timer);
+    }
+  }, [errorToast]);
 
   // Compute A* Pathfinding Route dynamically (enforces stair-free elevator transit when isAccessibleMode is true)
   const activeRoute = useMemo(() => {
@@ -303,7 +381,9 @@ export default function App() {
     setMobilityProfile(nextProfile);
     setIsAccessibleMode(isImpaired);
     setStudents(prev => prev.map(s => s.usn === activeStudentUsn ? { ...s, mobilityProfile: nextProfile } : s));
-    api.updateStudentMobility(activeStudentUsn, conditionType, notes).catch(console.error);
+    api.updateStudentMobility(activeStudentUsn, conditionType, notes).catch((err) =>
+      notifyApiError('Mobility update failed', err)
+    );
     setNotification(
       isImpaired 
         ? `♿ Accessibility: ${conditionType} declared. Navigation now mandates Elevator 1 & Ramps with zero stairs!` 
@@ -326,7 +406,9 @@ export default function App() {
       setMobilityProfile(nextProfile);
       setIsAccessibleMode(isImpaired);
     }
-    api.updateStudentMobility(usn, conditionType, nextProfile.notes).catch(console.error);
+    api.updateStudentMobility(usn, conditionType, nextProfile.notes).catch((err) =>
+      notifyApiError('Student mobility sync failed', err)
+    );
   };
 
   // Handler for updating faculty/HOD academic CIE marks or medical notes
@@ -343,20 +425,26 @@ export default function App() {
     if (usn === activeStudentUsn && payload.notes !== undefined) {
       setMobilityProfile(prev => ({ ...prev, notes: payload.notes }));
     }
-    api.updateStudentAcademic(usn, payload).catch(console.error);
+    api.updateStudentAcademic(usn, payload).catch((err) =>
+      notifyApiError('Academic record update failed', err)
+    );
   };
 
   // Handlers for Hostel Gate Pass & Library Catalog
   const handleCreateGatePass = (newPass) => {
     setGatePasses(prev => [newPass, ...prev]);
-    api.createGatePass(newPass).catch(console.error);
+    api.createGatePass(newPass).catch((err) =>
+      notifyApiError('Gate pass submission failed', err)
+    );
     setNotification(`🛂 Gate Pass ${newPass.id} submitted with Guardian SMS alert.`);
   };
 
   const handleUpdateGatePassStatus = (id, status) => {
     const reviewer = currentUser?.name || 'Warden / Admin';
     setGatePasses(prev => prev.map(p => p.id === id ? { ...p, status, reviewedBy: reviewer } : p));
-    api.updateGatePassStatus(id, status, reviewer).catch(console.error);
+    api.updateGatePassStatus(id, status, reviewer).catch((err) =>
+      notifyApiError('Gate pass update failed', err)
+    );
     setNotification(`🛂 Gate Pass ${id} marked ${status.toUpperCase()}.`);
   };
 
@@ -375,15 +463,28 @@ export default function App() {
         dueDate: already ? null : new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
       };
     }));
-    api.toggleBorrowBook(bookId, usn).catch(console.error);
+    api.toggleBorrowBook(bookId, usn).catch((err) =>
+      notifyApiError('Library checkout failed', err)
+    );
   };
 
   // Handler for creating geo-tagged grievance ticket
   const handleCreateGrievance = (newTicket) => {
     setGrievances(prev => [newTicket, ...prev]);
     setPreselectedAsset(null);
-    api.createGrievance(newTicket).catch(console.error);
+    api.createGrievance(newTicket).catch((err) =>
+      notifyApiError('Ticket creation failed', err)
+    );
     setNotification(`🔧 Ticket ${newTicket.id} saved to MongoDB (${newTicket.room}).`);
+  };
+
+  // Handler for advancing 4-stage grievance resolution status
+  const handleUpdateGrievanceStatus = (ticketId, status) => {
+    setGrievances(prev => prev.map(t => (t.id === ticketId ? { ...t, status } : t)));
+    api.updateGrievanceStatus(ticketId, status).catch((err) =>
+      notifyApiError('Ticket status update failed', err)
+    );
+    setNotification(`🔧 Ticket ${ticketId} updated to "${status}".`);
   };
 
   // Handler for QR Scan confirmation (Waypoint QR)
@@ -397,11 +498,15 @@ export default function App() {
     }
   };
 
-  // Handler for Equipment Asset QR Scan (Opens Geo-Helpdesk pre-targeted)
+  // Handler for Equipment Asset QR Scan (Opens Geo-Helpdesk pre-targeted; requires sign-in)
   const handleAssetScan = (asset) => {
     setPreselectedAsset(asset);
     setStartNodeId(asset.nodeId);
     setActiveFloor(asset.floor);
+    if (!currentUser) {
+      openLoginModal(PROTECTED_AUTH_NOTICE, { type: 'drawer', drawerId: 'grievance' });
+      return;
+    }
     setActiveDrawer('grievance');
     setNotification(`🔧 Asset ${asset.qrCode} scanned! Opening Geo-Helpdesk for ${asset.room}.`);
   };
@@ -426,13 +531,13 @@ export default function App() {
       ...prev,
       [newNode.id]: newNode
     }));
-    api.addNode(newNode).catch(console.error);
+    api.addNode(newNode).catch((err) => notifyApiError('Add QR node failed', err));
     setNotification(`✅ New Cartesian QR Anchor registered: ${newNode.label} (${newNode.qr})`);
   };
 
   const handleAddNewEdge = (newEdge) => {
     setEdges(prev => [...prev, newEdge]);
-    api.addEdge(newEdge).catch(console.error);
+    api.addEdge(newEdge).catch((err) => notifyApiError('Add corridor edge failed', err));
     setNotification(`✅ Map Corridor improvised: ${newEdge.corridor} (${newEdge.distance}m)`);
   };
 
@@ -457,7 +562,9 @@ export default function App() {
       ...prev,
       [newReport.edgeId]: { isBlocked: true, type: newReport.cleaningType }
     }));
-    api.uploadCleaning(newReport).catch(console.error);
+    api.uploadCleaning(newReport).catch((err) =>
+      notifyApiError('Cleaning report upload failed', err)
+    );
     setNotification(`🧹 Cleaning uploaded for ${newReport.locationName}. Route automatically blocked in navigation!`);
   };
 
@@ -478,7 +585,9 @@ export default function App() {
       delete copy[edgeId];
       return copy;
     });
-    api.completeCleaning(reportId).catch(console.error);
+    api.completeCleaning(reportId).catch((err) =>
+      notifyApiError('Complete cleaning update failed', err)
+    );
     setNotification(`✓ Corridor marked Cleaned & Reopened! Optimal route restored in app.`);
   };
 
@@ -488,7 +597,9 @@ export default function App() {
       ...prev,
       [edgeId]: { isBlocked, type }
     }));
-    api.toggleHazard(edgeId, isBlocked, type).catch(console.error);
+    api.toggleHazard(edgeId, isBlocked, type).catch((err) =>
+      notifyApiError('Hazard toggle failed', err)
+    );
 
     setNotification(
       isBlocked 
@@ -504,7 +615,7 @@ export default function App() {
       status: 'Completed',
       completedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     })));
-    api.clearAllHazards().catch(console.error);
+    api.clearAllHazards().catch((err) => notifyApiError('Clear hazards failed', err));
     setNotification('All corridor cleaning zones cleared. All routes reopened in app.');
   };
 
@@ -527,7 +638,9 @@ export default function App() {
       }
       return a;
     }));
-    api.updateAppointmentStatus(appointmentId, 'Accepted').catch(console.error);
+    api.updateAppointmentStatus(appointmentId, 'Accepted').catch((err) =>
+      notifyApiError('Appointment approval failed', err)
+    );
     const app = appointments.find(a => a.id === appointmentId);
     setNotification(`✓ Consultation with ${app?.studentName || 'Student'} ACCEPTED. Confirmed for ${app?.slot}.`);
   };
@@ -540,7 +653,9 @@ export default function App() {
       }
       return a;
     }));
-    api.updateAppointmentStatus(appointmentId, 'Rejected').catch(console.error);
+    api.updateAppointmentStatus(appointmentId, 'Rejected').catch((err) =>
+      notifyApiError('Appointment rejection failed', err)
+    );
     const app = appointments.find(a => a.id === appointmentId);
     setNotification(`✗ Consultation request for ${app?.studentName || 'Student'} DECLINED.`);
   };
@@ -548,7 +663,9 @@ export default function App() {
   // Handler for Student booking an appointment
   const handleBookAppointment = (newApp) => {
     setAppointments(prev => [newApp, ...prev]);
-    api.createAppointment(newApp).catch(console.error);
+    api.createAppointment(newApp).catch((err) =>
+      notifyApiError('Appointment request failed', err)
+    );
     setNotification(`Application submitted to ${newApp.facultyName}. Awaiting faculty review.`);
   };
 
@@ -568,7 +685,9 @@ export default function App() {
       }
       return f;
     }));
-    api.updateFacultyStatus(facultyId, newStatus).catch(console.error);
+    api.updateFacultyStatus(facultyId, newStatus).catch((err) =>
+      notifyApiError('Faculty presence update failed', err)
+    );
     const fac = facultyList.find(f => f.id === facultyId);
     setNotification(`${fac?.name || 'Faculty'} status updated to: ${newStatus.toUpperCase()}`);
   };
@@ -594,41 +713,46 @@ export default function App() {
   };
 
   const activeHazardCount = Object.values(hazardMap).filter(h => h.isBlocked).length;
-
-  if (isAuthChecking) {
-    return (
-      <div className="h-screen w-screen bg-[#070b13] text-slate-200 flex items-center justify-center">
-        <div className="flex items-center gap-3 rounded-2xl border border-slate-800 bg-slate-950/90 px-5 py-3 text-xs font-semibold">
-          <Compass className="h-5 w-5 text-cyan-400 animate-spin" />
-          <span>Restoring Gridlock session...</span>
-        </div>
-      </div>
-    );
-  }
-
-  if (!currentUser) {
-    return <LoginPage onLoginSuccess={handleLoginSuccess} dbConnected={dbConnected} />;
-  }
-
-  const canSwitchRoles = currentUser.role === 'admin';
-  const activeDisplayName =
-    userRole === currentUser.role ? currentUser.name : roleLabels[userRole]?.name || userRole;
-  const activeInitials =
-    activeDisplayName
-      .split(/\s+/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map(p => p[0].toUpperCase())
-      .join('') || userRole[0].toUpperCase();
+  const isAuthenticated = Boolean(currentUser);
+  const canSwitchRoles = currentUser?.role === 'admin';
+  const activeDisplayName = isAuthenticated
+    ? userRole === currentUser.role
+      ? currentUser.name
+      : roleLabels[userRole]?.name || userRole
+    : 'Guest Explorer';
+  const activeInitials = isAuthenticated
+    ? activeDisplayName
+        .split(/\s+/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map(p => p[0].toUpperCase())
+        .join('') || userRole[0].toUpperCase()
+    : 'GS';
 
   return (
     <div className="h-screen w-screen overflow-hidden bg-[#070b13] text-slate-100 flex flex-col font-sans select-none antialiased">
-      {/* Toast Notification */}
+      {/* Toast Notifications */}
       {notification && (
         <div className="fixed top-14 right-6 z-50 max-w-md animate-bounce pointer-events-none">
           <div className="rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white shadow-2xl flex items-center gap-2 border border-blue-400">
             <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-300" />
             <span>{notification}</span>
+          </div>
+        </div>
+      )}
+
+      {errorToast && (
+        <div className="fixed top-28 right-6 z-50 max-w-md">
+          <div className="rounded-xl bg-rose-600 px-4 py-2.5 text-xs font-semibold text-white shadow-2xl flex items-center gap-2 border border-rose-400">
+            <AlertTriangle className="h-4 w-4 shrink-0 text-amber-200" />
+            <span>{errorToast}</span>
+            <button
+              type="button"
+              onClick={() => setErrorToast(null)}
+              className="ml-2 text-rose-100 hover:text-white font-bold"
+            >
+              ✕
+            </button>
           </div>
         </div>
       )}
@@ -684,7 +808,7 @@ export default function App() {
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
               <span>A* Dijkstra &lt;180ms Engine Ready</span>
               <span className="text-slate-600">•</span>
-              <span>Cartesian Mesh 24 Nodes Online</span>
+              <span>Cartesian Mesh {Object.keys(nodes).length} Nodes Online</span>
               {activeHazardCount > 0 && (
                 <>
                   <span className="text-slate-600">•</span>
@@ -734,46 +858,59 @@ export default function App() {
             <span className="hidden sm:inline text-[11px]">SOS</span>
           </button>
 
-          {/* Role Pill / Active User */}
-          <button
-            onClick={() => {
-              if (!canSwitchRoles) return;
-              const roles = ['student', 'faculty', 'hod', 'janitorial', 'admin'];
-              const nextRole = roles[(roles.indexOf(userRole) + 1) % roles.length];
-              setUserRole(nextRole);
-              setNotification(`Previewing persona: ${nextRole.toUpperCase()}`);
-            }}
-            className={`flex items-center gap-2 pl-2 pr-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 transition text-xs ${
-              canSwitchRoles ? 'hover:bg-slate-800 cursor-pointer' : 'cursor-default'
-            }`}
-            title={
-              canSwitchRoles
-                ? 'Admin: Click to preview another role'
-                : `${activeDisplayName} (${currentUser.identifier})`
-            }
-          >
-            <div className="w-5 h-5 rounded-md bg-gradient-to-tr from-cyan-600 to-blue-600 flex items-center justify-center text-[10px] font-black text-white">
-              {activeInitials}
-            </div>
-            <div className="text-left hidden sm:block">
-              <div className="text-[10px] font-bold text-white leading-tight">
-                {activeDisplayName}
-              </div>
-              <div className="text-[9px] text-slate-400 leading-tight">
-                {userRole.toUpperCase()}
-              </div>
-            </div>
-          </button>
+          {/* Role Pill / Active User or Guest Sign In */}
+          {isAuthenticated ? (
+            <>
+              <button
+                onClick={() => {
+                  if (!canSwitchRoles) return;
+                  const roles = ['student', 'faculty', 'hod', 'janitorial', 'admin'];
+                  const nextRole = roles[(roles.indexOf(userRole) + 1) % roles.length];
+                  setUserRole(nextRole);
+                  setNotification(`Previewing persona: ${nextRole.toUpperCase()}`);
+                }}
+                className={`flex items-center gap-2 pl-2 pr-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 transition text-xs ${
+                  canSwitchRoles ? 'hover:bg-slate-800 cursor-pointer' : 'cursor-default'
+                }`}
+                title={
+                  canSwitchRoles
+                    ? 'Admin: Click to preview another role'
+                    : `${activeDisplayName} (${currentUser.identifier})`
+                }
+              >
+                <div className="w-5 h-5 rounded-md bg-gradient-to-tr from-cyan-600 to-blue-600 flex items-center justify-center text-[10px] font-black text-white">
+                  {activeInitials}
+                </div>
+                <div className="text-left hidden sm:block">
+                  <div className="text-[10px] font-bold text-white leading-tight">
+                    {activeDisplayName}
+                  </div>
+                  <div className="text-[9px] text-slate-400 leading-tight">
+                    {userRole.toUpperCase()}
+                  </div>
+                </div>
+              </button>
 
-          {/* Sign Out Button */}
-          <button
-            onClick={handleLogout}
-            className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-900 text-slate-300 hover:bg-red-600/20 hover:text-red-300 border border-slate-800 hover:border-red-500/40 text-xs font-semibold transition"
-            title="Sign Out"
-          >
-            <LogOut className="w-3.5 h-3.5" />
-            <span className="hidden md:inline text-[11px]">Logout</span>
-          </button>
+              {/* Sign Out Button */}
+              <button
+                onClick={handleLogout}
+                className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-900 text-slate-300 hover:bg-red-600/20 hover:text-red-300 border border-slate-800 hover:border-red-500/40 text-xs font-semibold transition"
+                title="Sign Out"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+                <span className="hidden md:inline text-[11px]">Logout</span>
+              </button>
+            </>
+          ) : (
+            <button
+              onClick={() => openLoginModal('', null)}
+              className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white border border-cyan-400/50 text-xs font-bold shadow-md shadow-cyan-500/20 transition"
+              title="Sign in to access ERP, Cabin Radar, Helpdesk & AI Copilot"
+            >
+              <LogIn className="w-3.5 h-3.5" />
+              <span className="text-[11px]">{isAuthChecking ? 'Syncing...' : 'Sign In'}</span>
+            </button>
+          )}
         </div>
       </header>
 
@@ -789,19 +926,15 @@ export default function App() {
             setUserRole(newRole);
             setNotification(`Previewing persona: ${newRole.toUpperCase()}`);
           }}
+          onOpenLogin={() => openLoginModal('', null)}
           onLogout={handleLogout}
           activeDrawer={activeDrawer}
-          onSelectDrawer={(drawerId) => {
-            setActiveDrawer(prev => prev === drawerId ? 'none' : drawerId);
-          }}
+          onSelectDrawer={handleSelectDrawer}
           onOpenScanner={() => setIsScannerOpen(true)}
           onTriggerSos={() => setIsSosOpen(true)}
           isAccessibleMode={isAccessibleMode}
           onToggleAccessibleMode={() => setIsAccessibleMode(prev => !prev)}
-          onOpenAiCopilot={() => {
-            const aiBtn = document.querySelector('button[title="Open Gridlock Campus AI Assistant"]');
-            if (aiBtn) aiBtn.click();
-          }}
+          onOpenAiCopilot={handleOpenAiCopilot}
         />
 
         {/* 2. Left Floating HUD Panel (340px) */}
@@ -844,8 +977,10 @@ export default function App() {
         {/* 4. Right Telemetry HUD / Slide-over Module Drawer */}
         <RightHudPanel
           currentRole={userRole}
-          activeDrawer={activeDrawer}
-          onSelectDrawer={setActiveDrawer}
+          isAuthenticated={isAuthenticated}
+          onRequireAuth={() => openLoginModal(PROTECTED_AUTH_NOTICE, null)}
+          activeDrawer={isAuthenticated ? activeDrawer : 'none'}
+          onSelectDrawer={handleSelectDrawer}
           facultyList={facultyList}
           appointments={appointments}
           hazardMap={hazardMap}
@@ -855,8 +990,8 @@ export default function App() {
           studentErp={activeStudentErp}
           timetable={TIMETABLE_SCHEDULE}
         >
-          {/* Module Drawer Content */}
-          {activeDrawer === 'erp' && (
+          {/* Module Drawer Content (Protected: Authenticated Users Only) */}
+          {isAuthenticated && activeDrawer === 'erp' && (
             <ErpHub 
               userRole={userRole}
               studentErp={activeStudentErp}
@@ -877,9 +1012,10 @@ export default function App() {
             />
           )}
 
-          {activeDrawer === 'cabin' && userRole !== 'janitorial' && (
+          {isAuthenticated && activeDrawer === 'cabin' && userRole !== 'janitorial' && (
             <CabinRadar
               userRole={userRole}
+              currentUser={currentUser}
               appointments={appointments}
               onAcceptAppointment={handleAcceptAppointment}
               onRejectAppointment={handleRejectAppointment}
@@ -890,18 +1026,21 @@ export default function App() {
             />
           )}
 
-          {activeDrawer === 'grievance' && (
+          {isAuthenticated && activeDrawer === 'grievance' && (
             <GrievanceDesk
               currentScannedNodeId={startNodeId}
               userRole={userRole}
+              currentUserName={currentUser?.name || 'Campus User'}
               tickets={grievances}
               onCreateTicket={handleCreateGrievance}
+              onUpdateStatus={handleUpdateGrievanceStatus}
               preselectedAsset={preselectedAsset}
             />
           )}
 
-          {activeDrawer === 'janitorial' && (
+          {isAuthenticated && activeDrawer === 'janitorial' && (
             <JanitorialControls
+              currentUser={currentUser}
               hazardMap={hazardMap}
               onToggleHazard={handleToggleHazard}
               onClearAllHazards={handleClearAllHazards}
@@ -911,7 +1050,7 @@ export default function App() {
             />
           )}
 
-          {activeDrawer === 'admin' && (userRole === 'admin' || userRole === 'hod') && (
+          {isAuthenticated && activeDrawer === 'admin' && (userRole === 'admin' || userRole === 'hod') && (
             <AdminStudio
               nodes={nodes}
               edges={edges}
@@ -925,8 +1064,16 @@ export default function App() {
         </RightHudPanel>
       </div>
 
-      {/* Universal Campus AI Copilot Assistant */}
+      {/* Universal Campus AI Copilot Assistant (Gated by Login) */}
       <CampusAiCopilot
+        isOpen={isAuthenticated && isCopilotOpen}
+        onOpenChange={(open) => {
+          if (open && !currentUser) {
+            openLoginModal(PROTECTED_AUTH_NOTICE, { type: 'copilot' });
+            return;
+          }
+          setIsCopilotOpen(open);
+        }}
         userRole={userRole}
         studentErp={activeStudentErp}
         facultyRoster={facultyList}
@@ -948,8 +1095,8 @@ export default function App() {
         }}
         onSetTab={(tab) => {
           if (tab === 'wayfinding') setActiveDrawer('none');
-          else if (tab === 'admin_studio') setActiveDrawer('admin');
-          else setActiveDrawer(tab);
+          else if (tab === 'admin_studio') handleSelectDrawer('admin');
+          else handleSelectDrawer(tab);
         }}
         onUpdateMobilityProfile={handleUpdateMobilityProfile}
         onToggleAccessibleMode={() => setIsAccessibleMode(prev => !prev)}
@@ -971,6 +1118,21 @@ export default function App() {
         egressRoute={egressRoute}
         onFollowRoute={handleFollowSosRoute}
       />
+
+      {/* Modal Sign-In Overlay for Protected Modules */}
+      {showLoginModal && (
+        <LoginPage
+          isModal
+          dbConnected={dbConnected}
+          noticeMessage={loginNotice}
+          onClose={() => {
+            setShowLoginModal(false);
+            setLoginNotice('');
+            setPendingAction(null);
+          }}
+          onLoginSuccess={handleLoginSuccess}
+        />
+      )}
     </div>
   );
 }

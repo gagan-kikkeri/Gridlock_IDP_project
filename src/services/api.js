@@ -1,4 +1,4 @@
-const API_BASE = '/api';
+const API_BASE = `${(import.meta.env.VITE_API_URL || '').replace(/\/$/, '')}/api`;
 const TOKEN_STORAGE_KEY = 'gridlock_auth_token';
 
 export function getAuthToken() {
@@ -90,6 +90,11 @@ export const api = {
   clearAllHazards: () => request('/hazards', { method: 'DELETE' }),
   createGrievance: (grievance) =>
     request('/grievances', { method: 'POST', body: JSON.stringify(grievance) }),
+  updateGrievanceStatus: (id, status) =>
+    request(`/grievances/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status }),
+    }),
   updateStudentMobility: (usn, conditionType, notes = '') =>
     request(`/students/${encodeURIComponent(usn)}/mobility`, {
       method: 'PATCH',
